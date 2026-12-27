@@ -1,0 +1,177 @@
+# IGRIS AI: Decision Log
+
+Each entry records a decision, the reason and what it costs. **Accepted** means the founder decided it. **Proposed** means it still needs approval. Never delete an entry; mark it "Superseded by" instead.
+
+Entries are short, so they share one file. A decision that needs a longer discussion can get its own file here.
+
+| ID | Decision | Status |
+|---|---|---|
+| ADR-001 | IGRIS is defensive only | Accepted |
+| ADR-002 | x402 is not in the MVP | Accepted |
+| ADR-003 | Hijacked internal agents are the first threat | Superseded by ADR-013 |
+| ADR-004 | Build in four gated stages | Accepted |
+| ADR-005 | Decoys appear in the normal tool list | Accepted |
+| ADR-006 | Rules decide; the LLM only explains | Accepted |
+| ADR-007 | One Python application with SQLite | Accepted |
+| ADR-008 | HTTP transport only | Accepted |
+| ADR-009 | Agent traffic stops when recording fails | Accepted |
+| ADR-010 | A decoy call alone does not revoke access | Accepted |
+| ADR-011 | Unique canary for each decoy call | Accepted |
+| ADR-012 | IGRIS issues its own agent tokens | Accepted |
+| ADR-013 | Internal and foreign agents are both in the MVP, built together | Accepted |
+| ADR-014 | The web guard is a reverse proxy in the same application | Accepted |
+| ADR-015 | Automatic web blocks are temporary, capped and undoable | Accepted |
+| ADR-016 | Addresses are linked only through reused canaries | Accepted |
+| ADR-017 | The console uses an Aegis-style design and colour theme | Accepted |
+| ADR-018 | Build on the official MCP SDK, in one process | Proposed |
+
+## ADR-001: IGRIS is defensive only
+**Accepted, 2026-12-27** (master prompt)
+**Decision:** IGRIS never attacks, probes or runs code on third-party systems.
+**Why:** Ethics, law and customer trust.
+**Cost:** Some attacker intelligence will be out of reach.
+
+## ADR-002: x402 is not in the MVP
+**Accepted, 2026-12-27** (master prompt)
+**Decision:** Start with conventional business billing.
+**Why:** No demonstrated demand, plus legal complexity. The research report's legal analysis is unverified.
+**Cost:** Machine-to-machine sales wait until Stage 4.
+
+## ADR-003: Hijacked internal agents are the first threat
+**Superseded by ADR-013.** Originally accepted 2026-12-27
+**Decision:** Stage 1 focuses on an organisation's own agents, not outside attackers.
+**Why:** IGRIS can sit in their tool path and see events before and after a decoy call.
+**Cost:** Internet-facing decoys wait until Stage 3.
+
+## ADR-004: Build in four gated stages
+**Accepted, 2026-12-27**
+**Decision:** Every part of the vision has a stage or an explicit exclusion. Only Stage 1 is in the MVP.
+**Why:** One reliable flow is worth more than many partial features.
+**Cost:** Many planned features are not in the first demonstration.
+**Changed by ADR-013:** web-facing foreign agents moved from Stage 3 to Stage 1.
+
+## ADR-005: Decoys appear in the normal tool list
+**Accepted, 2026-12-27**
+**Decision:** The proxy adds decoys to the tools an agent already sees.
+**Alternative:** A separate decoy server.
+**Why:** A hijacked agent will see them, and the whole sequence is recorded.
+**Cost:** Uses agent context and may cause accidental calls. We measure this with benign runs.
+
+## ADR-006: Rules decide; the LLM only explains
+**Accepted, 2026-12-27**
+**Decision:** LLM output is never an input to incident status, confidence or policy.
+**Alternatives:** LLM triage, or several cooperating agents.
+**Why:** Captured text can contain instructions aimed at our LLM.
+**Cost:** We detect only patterns that have rules.
+
+## ADR-007: One Python application with SQLite
+**Accepted, 2026-12-27**
+**Alternatives:** Separate services; PostgreSQL; a Go proxy.
+**Why:** Least to run, secure and debug on one laptop.
+**Cost:** A migration later. Move to PostgreSQL when several processes must write, and consider Go only if measured speed is a problem.
+
+## ADR-008: HTTP transport only
+**Accepted, 2026-12-27**
+**Alternative:** Also support local STDIO servers.
+**Why:** The agent's own client starts STDIO servers, which makes bypass easier.
+**Cost:** Many local developer setups are not covered in Stage 1.
+
+## ADR-009: Agent traffic stops when recording fails
+**Accepted, 2026-12-27**
+**Alternative:** Let traffic continue unrecorded.
+**Why:** Unseen activity defeats the purpose of a security lab.
+**Cost:** An IGRIS fault interrupts agents. Production users may need a setting.
+
+## ADR-010: A decoy call alone does not revoke access
+**Accepted, 2026-12-27**
+**Decision:** A decoy call leads to a recommendation. Canary use leads to automatic revocation of the test token.
+**Why:** Otherwise it would be easy to use decoys to shut down legitimate agents.
+**Cost:** Slower response to a genuine first contact. An attacker might still steer an agent through both steps.
+
+## ADR-011: Unique canary for each decoy call
+**Accepted, 2026-12-27**
+**Alternative:** One shared fake credential.
+**Why:** Shows which agent received the value.
+**Cost:** Live values must be stored for matching. Encoded or split values are missed.
+
+## ADR-012: IGRIS issues its own agent tokens
+**Accepted, 2026-12-27**
+**Alternative:** Rely on MCP sessions or client names.
+**Why:** The current MCP protocol has no sessions, and client names are self-declared.
+**Cost:** Each agent must be registered. This is a lab design; production should use the customer's identity provider.
+
+## ADR-013: Internal and foreign agents are both in the MVP, built together
+**Accepted, 2026-12-27**
+**Decision:** One implementation plan covers both. A milestone is finished only when it works for both.
+**Alternative:** Build internal agents first and foreign agents second, which was the original recommendation.
+**Why:** The founder wants IGRIS to handle both from the start. They share events, canaries, incidents and policy.
+**Cost:** A larger MVP, a later first demonstration, and direct overlap with Aegis on the web side.
+
+## ADR-014: The web guard is a reverse proxy in the same application
+**Accepted, 2026-12-27**
+**Alternatives:** A library inside the customer's app; reading web server logs.
+**Why:** Works with any web app, can serve decoys and block, and shares the event store.
+**Cost:** Every web request passes through IGRIS, so its speed and failures affect the app.
+
+## ADR-015: Automatic web blocks are temporary, capped and undoable
+**Accepted, 2026-12-27**
+**Decision:** Only canary use blocks automatically: one address, 15 minutes, at most five active automatic blocks. Past the cap, IGRIS only recommends.
+**Alternative:** Permanent or AI-decided blocks.
+**Why:** Addresses can be shared, so a wrong block can hurt real users.
+**Cost:** A determined attacker can return or change address.
+
+## ADR-016: Addresses are linked only through reused canaries
+**Accepted, 2026-12-27**
+**Alternative:** Also link by similar timing, browser details or behaviour.
+**Why:** A unique value moving between addresses is strong evidence. Similarity is weak and could connect innocent visitors.
+**Cost:** An attacker who never reuses a canary stays unlinked.
+
+## ADR-017: The console uses an Aegis-style design and colour theme
+**Accepted, 2026-12-27**
+**Decision:** Use a similar dark blue and amber theme and layout style, starting in M5. IGRIS keeps its own name, logo, text and artwork.
+**Why:** The founder likes the style, and its colours separate the owner's systems from suspicious activity.
+**Cost:** The two products may look related, and Aegis is a direct competitor on the web side. Review this before any public release.
+
+## ADR-018: Build on the official MCP SDK, in one process
+**Proposed, 2026-12-27** (result of M0; awaiting founder review)
+**Decision:** Use the SDK for the MCP proxy, run both entry points in one process, and commit each event before continuing. The fallback of a custom MCP proxy is not needed.
+**Why:** All 29 M0 checks passed. See the results below.
+**Rules learned from M0:**
+- Remove the real server's identity (`serverInfo`) from results. The SDK passes it on otherwise.
+- Give the SDK the approved tool schemas. Otherwise it lists every upstream tool again before each call.
+- Turn off Uvicorn's `proxy_headers`. By default, a forged `X-Forwarded-For` header from a local connection replaced the real address.
+- Forward web paths and queries as raw bytes. Rebuilding them changed `%20` to `+`.
+- Use `httpx2`, which the SDK already installs, instead of adding HTTPX.
+
+**Cost:** Tool fields that the SDK does not know are dropped, so agents never see them. Heavy simultaneous traffic is slowed by the single process.
+
+## M0 results
+
+**2026-12-27.** Windows 11, 20 logical processors, Python 3.12.6, mcp 2.4.1, starlette 1.11.2, uvicorn 0.58.0, httpx2 2.18.2. Run with `spikes/m0/check.py`.
+
+| Roadmap criterion | Result |
+|---|---|
+| Tool name, description and input schema arrive unchanged, with a decoy in the list | Passed, compared as raw JSON with a deliberately awkward definition |
+| Which older MCP versions work | 2024-11-05, 2025-03-26, 2025-06-18 and 2025-11-25 work with hand-written requests; 2025-11-25 also with the SDK client. Real third-party clients are untested |
+| Web request passes through, decoy path answered by us | Passed, including unusual paths |
+| Several local addresses seen as different on Windows | Passed for 127.0.0.1, 127.0.0.2 and 127.0.0.3 |
+| Both in one process while saving events, time measured | Passed; every request saved two events |
+
+**Added time, 95th percentile with IGRIS minus 95th percentile without.** Two full runs; the first was before the two forwarding fixes.
+
+| Traffic | Saving events (WAL, `synchronous=NORMAL`) | Safest saving (`synchronous=FULL`) | Target |
+|---|---|---|---|
+| Web page, one at a time | 3.0 and 1.1 ms | 5.0 and 1.8 ms | under 5 ms |
+| MCP call, one at a time | 5.7 and 5.4 ms | 9.0 and 2.9 ms | under 100 ms |
+| Web page, 20 requests in progress | 30 and 9 ms | 55 and 28 ms | none set |
+| MCP call, 20 requests in progress | 40 and 26 ms | 202 and 81 ms | none set |
+
+The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. M1 chooses the mode.
+
+**Not tested:** real third-party MCP clients, long tool lists (pagination), streaming, resources, prompts, elicitation, WebSockets, large bodies, and refusing traffic when saving fails (M2).
+
+## Still to decide
+
+- First user, to be tested with interviews
+- LLM provider, and what data may be sent to it
+- Open-source or closed core

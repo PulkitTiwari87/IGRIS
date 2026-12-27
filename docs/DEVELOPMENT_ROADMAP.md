@@ -1,0 +1,141 @@
+# IGRIS AI: Implementation Plan and Roadmap
+
+**Status:** Approved by founder 2026-12-27. M0 checks passed and await founder review. No product code yet.
+**Date:** 2026-12-27
+
+This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
+
+Milestones run in order. Each ends with working tests, updated documents and founder review. **A milestone is finished only when it works for both sides.** Sizes compare milestones with each other; they are not time estimates.
+
+## What gets built
+
+| Shared by both | Internal agents | Foreign agents |
+|---|---|---|
+| Events, canaries, rules, incidents, policy, console, LLM explanation | MCP proxy, agent tokens, tool approval, decoy tools | Web guard, decoy pages, address linking, temporary blocks |
+| | Test MCP server and scripted agents | Test web app, scripted attacker and visitors |
+
+## Stage 1 milestones
+
+| ID | Milestone | Size | Depends on |
+|---|---|---|---|
+| M0 | Prove both entry points | M | Architecture approval |
+| M1 | Shared foundation | M | M0 |
+| M2 | MCP proxy and web guard | L | M1 |
+| M3 | Decoys and canaries | M | M2 |
+| M4 | Rules, incidents and response | L | M3 |
+| M5 | Analyst console | L | M4 |
+| M6 | LLM explanation | M | M4 |
+| M7 | Full demonstration and measurement | L | M5, M6 |
+
+M5 and M6 can be built independently once M4 is done.
+
+### M0: Prove both entry points
+**Status:** all checks passed 2026-12-27. See the [results](DECISIONS/README.md#m0-results).
+
+Throwaway tests, not product code.
+
+**Done when:**
+- **Internal:** a client lists and calls another server's tool through our process. Its name, description and input schema arrive unchanged, with one decoy tool in the same list.
+- **Internal:** we know which older MCP client versions work.
+- **Foreign:** a request passes through our process to a small web app, with one decoy path answered by us.
+- **Foreign:** requests from several local source addresses are seen as different on Windows.
+- **Both:** the two run in one process while saving events, and the added time is measured.
+- Results are recorded in the decision log.
+
+**If it fails:** choose between a custom MCP proxy, narrower protocol support or separate processes before continuing.
+
+### M1: Shared foundation
+**Covers:** FR-2, FR-3, FR-41, and event storage for FR-4 and FR-30
+**Done when:**
+- Events from both channels can be added, but updates and deletes are refused.
+- Tokens can be issued, checked, expired and revoked, and only hashes are stored.
+- Temporary blocks can be created, expired and undone, and the cap holds.
+- Tests run with one command on Windows.
+
+### M2: MCP proxy and web guard
+**Covers:** FR-1, FR-4 to FR-6, FR-29, FR-30, and the test servers in FR-27 and FR-44
+**Done when:**
+- **Internal:** approved tools work and unapproved ones do not. Changing one word in a definition blocks the tool.
+- **Foreign:** the test web app works normally through the guard, and a blocked address is refused.
+- **Both:** direct access to either test server is refused, and traffic stops when the event store is unavailable.
+
+Until M5, tools are approved with a small command-line command.
+
+### M3: Decoys and canaries
+**Covers:** FR-7 to FR-11 and FR-31 to FR-34, except console display
+**Done when:**
+- **Internal:** decoys appear in the normal tool list and return only fixed responses.
+- **Foreign:** decoy pages, a config file and an API route answer like ordinary paths.
+- **Both:** every credential is different and linked to the agent or address that received it. Anything carrying a canary never reaches a test server.
+
+### M4: Rules, incidents and response
+**Covers:** FR-12 to FR-15, FR-19 to FR-22, FR-35 to FR-40, without screens
+**Done when:**
+- **Internal:** a decoy call only recommends revocation. Canary use revokes the token.
+- **Foreign:** a single decoy visit is only recorded. Two decoys or a request pattern recommend a block. Canary use blocks the address temporarily.
+- **Both:** a canary passed between a web visitor and an internal agent appears in one incident.
+- Invalid status changes are refused, and two simultaneous decisions result in only one being accepted.
+
+### M5: Analyst console
+**Covers:** FR-11, FR-23 to FR-26, FR-42, FR-43
+**Before starting:** agree the colours, type and main screen layout with the founder, using `Research/aegis-ui` as the reference.
+**Done when:**
+- An analyst can review either kind of incident, approve or reject the response, and undo a block.
+- The console follows the agreed design.
+- Script content in a tool argument or web path appears as plain text.
+- Cross-site approval requests are refused.
+
+### M6: LLM explanation
+**Covers:** FR-16 to FR-18
+**Before starting:** choose the LLM provider and what data may be sent.
+**Done when:**
+- A valid explanation cites real events, for both kinds of incident.
+- Invalid citations are rejected.
+- Injected instructions, including in web paths and browser names, cannot change an incident's status, confidence or response.
+- Everything else works with the LLM switched off.
+
+### M7: Full demonstration and measurement
+**Covers:** FR-27, FR-28, FR-44 and the acceptance targets
+**Done when:**
+- The internal, foreign and combined scripted attacks are each detected in 20 of 20 runs.
+- At least 50 benign agent runs and 50 ordinary web visits are measured and reported.
+- LLM-driven attack runs are reported honestly, including failures.
+- A new person can run the demo from the README.
+
+## After M7: public website and trailer
+
+The founder likes two parts of the Aegis website: the interactive 3D footer and the short trailer film. IGRIS will have its own versions, with an original scene, character and script.
+
+- **Footer idea:** the IGRIS name as a 3D scene where visitors can place a decoy and watch an intruder walk to it.
+- **Trailer idea:** a short film of one real demonstration, covering an internal and a foreign agent.
+
+This is separate from the analyst console and is not an MVP requirement. It waits until M7, so that the trailer shows only what IGRIS really does. It may need its own frontend tools, such as Three.js, which are not part of the product.
+
+## Deployment plan for Stage 1
+
+| Topic | Plan |
+|---|---|
+| Where | One Windows laptop, local addresses only |
+| How | One Python process, plus separate processes for the test MCP server, test web app, agents and scripted visitors |
+| Configuration | Environment variables and one example settings file without secrets |
+| Reset | Stop IGRIS and delete the database file |
+| Updates | Change the code and restart; the lab database can be recreated |
+
+Containers are added only if they make the demo easier to reproduce. A pilot needs its own deployment, backup, TLS and data-protection plan.
+
+## In parallel: customer discovery
+
+Talk to about five people who run AI agents or are responsible for their security. Ask:
+
+1. What have your agents done that worried you?
+2. How would you find out today?
+3. Would you need the full investigation, or only an alert?
+4. Could you put a proxy in front of your agents' tools?
+5. Do you also need protection for a web application, or do you already have it?
+6. Who would pay for this?
+
+If most people want only an alert, revisit the main differentiator before Stage 2.
+
+## Later stages
+
+Capabilities and entry gates are in the [product brief](PRODUCT_BRIEF.md#coverage-map). Detailed milestones will be written when a stage's gate is met.

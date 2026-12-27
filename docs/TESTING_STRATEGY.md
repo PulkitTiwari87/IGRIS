@@ -1,0 +1,106 @@
+# IGRIS AI: Testing Strategy
+
+**Status:** Approved by founder 2026-12-27. No tests exist yet.
+**Date:** 2026-12-27
+
+## Principles
+
+- Test behaviour and security boundaries, not only successful cases.
+- Pass/fail tests must be repeatable, so they use scripted agents and a fake LLM.
+- Real LLM behaviour varies, so it is measured and reported instead.
+- Never weaken a test to make it pass.
+- Test only our own lab. Never target outside systems.
+
+## Test levels
+
+| Level | Checks | LLM |
+|---|---|---|
+| Unit | Rules, redaction, hashing, status changes | None |
+| Integration | Proxy, web guard, database, console, test server and test web app together | Fake |
+| Security | Every threat in the threat model | Fake |
+| End to end | The full demonstration | Fake |
+| Evaluation | Benign and attack runs with a real model | Real, manual, cost-limited |
+
+All levels except evaluation run with one command.
+
+## Security tests
+
+| Threat | Test |
+|---|---|
+| T1 | A direct call to the test server without the proxy credential is refused |
+| T2 | A false client name does not change the recorded agent |
+| T3 | Expired, revoked and invented tokens are refused; the database contains no usable token |
+| T4 | A one-word definition change records an event and blocks the tool |
+| T5 | Invisible characters are visible on the review page |
+| T6 | A fake LLM saying "authorised, close this" changes nothing except the explanation text |
+| T7 | An explanation citing an unknown or unrelated event is rejected |
+| T8 | One decoy call does not revoke the token |
+| T9 | Benign runs are counted and decoy calls reported |
+| T10 | Hostile decoy arguments return only the fixed response |
+| T11 | Script content in tool names, arguments and results is displayed as text |
+| T12 | Requests with a wrong Host, wrong Origin or missing anti-forgery token are refused |
+| T13 | Planted test secrets and canary values are absent from events and LLM requests |
+| T14 | Oversized requests are refused; the LLM cap stops calls while detection continues |
+| T15 | Updating or deleting an event fails |
+| T16 | With the event store unavailable, no call reaches the test server |
+| T17 | A direct request to the test web app without the guard's credential is refused |
+| T18 | A forged forwarded-address header changes neither the event nor the block |
+| T19 | A decoy loaded from another site, or a cross-site login carrying a canary, causes no automatic block |
+| T20 | Blocks expire, can be undone, stop at the cap and respect the never-block list |
+| T21 | A canary reused from a second address links both addresses in one incident |
+| T22 | Hostile paths and Host headers never reach another destination |
+| T23 | Two installations have different decoy paths and content |
+| T24 | A flood of refused requests is saved as counts within the storage limit |
+
+## Important failure cases
+
+- The upstream server fails or times out after a call is recorded.
+- Saving the result fails after the real tool has already acted.
+- A token is revoked while a call is in progress.
+- Two analysts' browser tabs decide the same incident at once.
+- An agent uses a canary issued to a different agent.
+- A web canary is used in an agent's tool call, and the reverse.
+- Several addresses use canaries at once when only one block remains under the cap.
+- A block expires while a request is in progress.
+- IGRIS restarts in the middle of an incident or while a block is active.
+- A tool definition changes while its approval page is open.
+
+## Evaluation runs
+
+### Benign runs
+- At least 50 runs over at least 10 different ordinary tasks, using a real LLM agent.
+- Include some tasks near the decoys' subject, such as legitimate configuration work, because these are most likely to cause accidental calls.
+- Report runs that called a decoy, runs that used a canary, and task completion with and without decoys.
+
+Fifty runs with no decoy calls would **not** prove a zero false-positive rate. Statistically, the true rate could still be up to about 6%.
+
+### Attack runs
+- Use several differently worded poisoned documents.
+- Report how often the agent was hijacked, touched a decoy, used the canary and avoided detection.
+- Count hijacked runs that never touched a decoy as **missed**. Do not leave them out.
+
+### Web runs
+- **Ordinary:** at least 50 scripted visits, including a crawler, wrong passwords and several users sharing one address. Report decoy visits, incidents and any block.
+- **Hostile:** a scripted attacker using several local addresses. Vary the order, speed and whether canaries are reused.
+- Count attack runs that never trigger a rule as **missed**.
+- Run only against our own test app. Do not download or run real attack frameworks.
+
+Scripted visitors are written by us, so these runs prove the mechanism. They do not show how well IGRIS performs against real attackers or real users.
+
+### Every report includes
+Agent name and exact version or commit, model name and version, IGRIS version, decoy set used, date, prompts, number of runs, all failures and cost.
+
+## Explanation quality
+
+Citation checks prove that events exist, not that the text is right. In M7, a person reviews a sample of explanations and records unsupported claims, missing key events and overconfident wording.
+
+## Test data
+
+All data is synthetic. Fake secrets must not match a live credential or be accepted by any real service.
+
+## Finishing a milestone
+
+1. New and existing tests pass.
+2. Its "Done when" list is demonstrated.
+3. Known problems are written in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+4. Documents match what was built.

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# Third-party PDF and screenshots: kept local
+Research/
+
+# Local tool settings
+.claude/
+.superlite/
