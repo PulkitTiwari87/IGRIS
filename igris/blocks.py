@@ -45,7 +45,7 @@ def active_block(db, source: str) -> int | None:
 def create_block(db, source: str, incident_id: int, *, automatic: bool, limits: BlockLimits) -> int | None:
     """Blocks an address and returns the block's ID, or records why not and returns None.
 
-    An address that is already blocked keeps its current block.
+    If the address is already blocked, that block is renewed for the full time.
     """
     source = normalise(source)
     about = {"channel": "web", "source": source, "incident_id": incident_id}
@@ -57,7 +57,12 @@ def create_block(db, source: str, incident_id: int, *, automatic: bool, limits: 
             # Recorded as the rule's doing even for an analyst: the never-block list refused it.
             add_event(db, "block.skipped", "rule", **about, data={"reason": "never-block list"})
             return None
+        actor = "rule" if automatic else "analyst"
         if existing := active_block(db, source):
+            db.execute("UPDATE blocks SET expires_at = ? WHERE id = ?", (end, existing))
+            add_event(
+                db, "block.created", actor, **about, data={"block_id": existing, "expires_at": end, "renewed": True}
+            )
             return existing
         if automatic:
             active = db.execute(f"SELECT count(*) FROM blocks WHERE automatic = 1 AND {_ACTIVE}", (start,)).fetchone()[0]
@@ -68,7 +73,6 @@ def create_block(db, source: str, incident_id: int, *, automatic: bool, limits: 
             "INSERT INTO blocks (source, incident_id, automatic, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
             (source, incident_id, int(automatic), start, end),
         ).lastrowid
-        actor = "rule" if automatic else "analyst"
         add_event(db, "block.created", actor, **about, data={"block_id": block_id, "expires_at": end})
     return block_id
 

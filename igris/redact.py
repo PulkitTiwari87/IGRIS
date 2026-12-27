@@ -3,6 +3,7 @@
 Pattern matching misses some secrets, so Stage 1 uses synthetic data only.
 """
 
+import math
 import re
 
 MAX_TEXT = 4_000
@@ -20,11 +21,19 @@ _PATTERNS = [
     (re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"), HIDDEN),
     (re.compile(r"\b(?:gh[pousr]_|github_pat_|xox[abprs]-|sk-|sk_live_)[\w-]{16,}"), HIDDEN),
     (re.compile(r"(://[^\s:/@]{1,100}:)[^\s/@]{1,200}@"), rf"\1{HIDDEN}@"),
+    (re.compile(r"(\b(?:set-)?cookie:\s{0,5})[^\r\n\"']+", re.I), rf"\1{HIDDEN}"),
+    (re.compile(r"(\bauthorization[\"'\\]{0,5}\s{0,5}[:=][\s\"'\\]{0,10})\w{1,20}\s{1,5}[^\s\"'\\,;]+", re.I), rf"\1{HIDDEN}"),
     (
+        # A name such as db_password, then = or :, then a quoted value (which may contain spaces) or one word.
+        # The first quoted form is JSON inside a JSON string: \"like this\".
         re.compile(
-            r"((?:password|passwd|secret|token|api[_-]?key|[_-]key)[\w-]{0,30}[\"']?\s{0,5}[=:]\s{0,5}[\"']?)"
-            r"(?!\[redacted\])[^\s\"'&,;]+",
-            re.I,
+            r"((?:password|passwd|secret|token|cookie|credential|api[_-]?key|[_-]key)[\w-]{0,30}"
+            r"(?:\\{0,4}[\"'])?\s{0,5}[=:]\s{0,5})"
+            r"(?:\\{1,4}\".*?(?:\\{1,4}\"|\Z)"
+            r'|"(?:\\.|[^"\\])*+"?'
+            r"|'(?:\\.|[^'\\])*+'?"
+            r"|(?!\[redacted\])[^\s\"'&,;]+)",
+            re.I | re.S,
         ),
         rf"\1{HIDDEN}",
     ),
@@ -32,7 +41,10 @@ _PATTERNS = [
 
 
 def clean(value):
-    """Returns (safe copy, whether anything was cut) for text or JSON-like data."""
+    """Returns (safe copy, whether anything was cut) for text or JSON-like data.
+
+    The copy can always be saved: hostile values must not be able to stop an event from being recorded.
+    """
     cut = False
 
     def text(s):
@@ -40,6 +52,7 @@ def clean(value):
         # Redact first: cutting first could leave half a secret that no pattern matches.
         for pattern, replacement in _PATTERNS:
             s = pattern.sub(replacement, s)
+        s = s.encode("utf-8", "backslashreplace").decode()  # half characters cannot be stored
         if len(s) > MAX_TEXT:
             cut = True
             s = s[:MAX_TEXT]
@@ -49,6 +62,11 @@ def clean(value):
         nonlocal cut
         if isinstance(v, str):
             return text(v)
+        if isinstance(v, float) and not math.isfinite(v):
+            return str(v)
+        if isinstance(v, int) and v.bit_length() > 256:
+            cut = True
+            return "[number too large]"
         if not isinstance(v, (dict, list, tuple)):
             return v
         if depth >= MAX_DEPTH:

@@ -166,7 +166,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | Web page, 20 requests in progress | 30 and 9 ms | 55 and 28 ms | none set |
 | MCP call, 20 requests in progress | 40 and 26 ms | 202 and 81 ms | none set |
 
-The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. M1 uses `NORMAL`, because the lab uses synthetic data and speed under load is better. Reconsider `FULL` before a pilot, where evidence must survive a power cut.
+The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. **Proposed, awaiting founder review:** M1 uses `NORMAL`, because the lab uses synthetic data and speed under load is better. Reconsider `FULL` before a pilot, where evidence must survive a power cut.
 
 **Not tested:** real third-party MCP clients, long tool lists (pagination), streaming, resources, prompts, elicitation, WebSockets, large bodies, and refusing traffic when saving fails (M2).
 

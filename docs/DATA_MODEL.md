@@ -70,6 +70,8 @@ Exactly one of `agent_id` and `source` is set.
 | `undone_at` | text, optional | Set once |
 | `expiry_saved` | integer | 0 or 1; whether the `block.expired` event has been written |
 
+A new reason to block an address that is already blocked renews that block instead of adding a second one, so an address has at most one active block.
+
 A block is active until `expires_at` or `undone_at`, whichever comes first. Expiry is checked on every request, so it works even if the `block.expired` event is written late.
 
 ### `events`

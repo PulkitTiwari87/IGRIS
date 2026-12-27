@@ -77,7 +77,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 | `action.recommended` | rule | `action` |
 | `action.approved` | analyst | `action`, `note` |
 | `action.rejected` | analyst | `action`, `note` |
-| `block.created` | rule or analyst | `block_id`, `expires_at` |
+| `block.created` | rule or analyst | `block_id`, `expires_at`; `renewed` is true when an active block was given its full time again |
 | `block.skipped` | rule | `reason`: cap reached or never-block list. Also used when the list refuses an analyst's block |
 | `block.expired` | system | `block_id` |
 | `block.undone` | analyst | `block_id`, `note` |

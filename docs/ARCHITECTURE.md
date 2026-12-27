@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Architecture
 
-**Status:** Approved by founder 2026-12-27. Planned, not built.
+**Status:** Approved by founder 2026-12-27. The shared foundation is built (M1); the rest is planned.
 **Date:** 2026-12-27
 **Builds on:** [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) and [THREAT_MODEL.md](THREAT_MODEL.md). IDs such as T8 refer to the threat model.
 

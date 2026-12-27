@@ -30,7 +30,7 @@ Read this first when joining the project. Update it at the end of every mileston
 ## Tested
 
 - **M0**, throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results).
-- **M1**, product code: 33 automated tests pass. They were checked by breaking 20 protections one at a time; every break was caught.
+- **M1**, product code: 47 automated tests pass. They were checked by breaking 25 protections one at a time; every break was caught.
 
 Nothing is connected to live traffic yet. The proxy, web guard, decoys, rules, console and explanations remain plans.
 
@@ -41,6 +41,7 @@ Nothing is connected to live traffic yet. The proxy, web guard, decoys, rules, c
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | Measure product code again in M2 |
 | Failed logins and blocked requests are not yet rate limited | A flood could fill storage | Built in M2 |
+| Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Choose a checking tool in M2 |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
 | Real third-party MCP clients are untested | Some may behave differently | Try one in M2 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |

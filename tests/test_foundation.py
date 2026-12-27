@@ -104,6 +104,13 @@ def test_only_known_events_and_actors_are_accepted(db):
         ("s3cr3t", "postgres://user:s3cr3t@localhost/db"),
         ("MIIabc", "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----"),
         ("MIIabc", "-----BEGIN PRIVATE KEY-----\nMIIabc and no end"),
+        ("battery", '{"db_password": "correct horse battery"}'),
+        ("battery", '{"db_password": "correct \\"horse\\" battery", "n": 1}'),
+        ("battery", '{\\"token\\": \\"correct horse battery\\", \\"n\\": 1}'),
+        ("battery", "secret='horse battery'"),
+        ("battery", 'password="never closed battery'),
+        ("dXNlcjpwYXNz", "Authorization: Basic dXNlcjpwYXNz"),
+        ("theme-dark", "Cookie: sid=abc; other=theme-dark"),
     ],
 )
 def test_known_secrets_are_not_stored(db, secret, text):
@@ -114,6 +121,24 @@ def test_known_secrets_are_not_stored(db, secret, text):
 def test_values_under_secret_names_are_not_stored(db):
     add_event(db, "tool.call", "agent", data={"arguments": {"apiKey": "zzz1", "Cookie": ["zzz2"], "name": "ok"}})
     assert events(db)[0]["data"]["arguments"] == {"apiKey": "[redacted]", "Cookie": "[redacted]", "name": "ok"}
+
+
+def test_redaction_keeps_the_surrounding_evidence():
+    text, cut = clean('{"password": "a b", "path": "/admin"} then \\"token\\": \\"c d\\", \\"user\\": \\"eve\\"')
+    assert "/admin" in text and "eve" in text and not cut
+    assert clean("Basic understanding of cookies, tokens and passwords")[0] == (
+        "Basic understanding of cookies, tokens and passwords"
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [float("nan"), float("-inf"), 10**5000, "\ud800", {"\ud800": 1}],
+    ids=["nan", "infinity", "huge number", "half character", "half character as a name"],
+)
+def test_strange_values_cannot_stop_an_event_being_saved(db, value):
+    add_event(db, "tool.call", "agent", tool="\ud800", data={"arguments": [value, "kept"]})
+    assert events(db)[0]["data"]["arguments"][1] == "kept"
 
 
 def test_a_secret_across_the_cut_is_still_removed():
@@ -134,7 +159,8 @@ def test_large_and_deep_data_is_cut_and_marked(db):
 
 def test_hostile_text_does_not_make_redaction_slow():
     start = time.perf_counter()
-    for text in ("a" * 1_000_000, "token" * 200_000, "-----BEGIN PRIVATE KEY-----" * 40_000, "://a:" * 200_000, "eyJ" * 300_000):
+    for text in ("a" * 1_000_000, "token" * 200_000, "-----BEGIN PRIVATE KEY-----" * 40_000, "://a:" * 200_000, "eyJ" * 300_000,
+                 'token="' * 150_000, 'token=\\"' * 150_000, "token='\\" * 150_000, "cookie: " * 150_000, "authorization: " * 80_000):
         clean(text)
     assert time.perf_counter() - start < 5
 
@@ -231,9 +257,22 @@ def test_an_undone_block_ends_at_once(db, clock):
     assert undo_block(db, expired) is False
 
 
+def test_a_new_reason_renews_an_active_block(db, clock):
+    block_id = block(db, "127.0.0.2")
+    clock.forward(minutes=14)
+    assert create_block(db, "127.0.0.2", 8, automatic=True, limits=LIMITS) == block_id
+    clock.forward(minutes=14)
+    assert active_block(db, "127.0.0.2") == block_id
+    clock.forward(minutes=1)
+    assert active_block(db, "127.0.0.2") is None
+    first, second = events(db, "block.created")
+    assert (first["incident_id"], second["incident_id"]) == (7, 8)
+    assert second["data"]["renewed"] is True and second["data"]["expires_at"] > first["data"]["expires_at"]
+
+
 def test_the_cap_limits_automatic_blocks_only(db, clock):
     first, *_ = [block(db, f"127.0.1.{n}") for n in range(5)]
-    assert block(db, "127.0.1.0") == first  # already blocked: no second block
+    assert block(db, "127.0.1.0") == first  # already blocked: renewed, not counted twice
     assert block(db, "127.0.1.5") is None
     assert events(db, "block.skipped")[0]["data"] == {"reason": "cap reached"}
     assert block(db, "127.0.1.6", automatic=False)  # an analyst may still block
