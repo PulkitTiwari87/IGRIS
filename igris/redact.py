@@ -7,6 +7,7 @@ import math
 import re
 
 MAX_TEXT = 4_000
+MAX_SCAN = 64_000  # longer text is cut before matching, to bound the work
 MAX_ITEMS = 100
 MAX_DEPTH = 20
 HIDDEN = "[redacted]"
@@ -49,9 +50,15 @@ def clean(value):
 
     def text(s):
         nonlocal cut
-        # Redact first: cutting first could leave half a secret that no pattern matches.
+        too_long = len(s) > MAX_SCAN
+        if too_long:
+            cut = True
+            s = s[:MAX_SCAN]
+        # Redact before the final cut: it could otherwise leave half a secret that no pattern matches.
         for pattern, replacement in _PATTERNS:
             s = pattern.sub(replacement, s)
+        if too_long:
+            s = s[:-300]  # the first cut may have split a secret here
         s = s.encode("utf-8", "backslashreplace").decode()  # half characters cannot be stored
         if len(s) > MAX_TEXT:
             cut = True

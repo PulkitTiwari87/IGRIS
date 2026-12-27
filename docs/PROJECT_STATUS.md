@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-27
-**Phase:** E, incremental build (M1)
-**Code:** Shared foundation in `igris/`; throwaway M0 proof in `spikes/`
+**Phase:** E, incremental build (M2)
+**Code:** Foundation, MCP proxy and web guard in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -15,7 +15,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - Internal and foreign agent defence merged into [one implementation plan](DEVELOPMENT_ROADMAP.md)
 - Local git repository and IGRIS `CLAUDE.md`
 - Milestone M0: both entry points proven
-- Milestone M1: event storage, agent tokens and temporary blocks, awaiting founder review
+- Milestone M1: event storage, agent tokens and temporary blocks
+- Milestone M2: MCP proxy, web guard and tool approval, awaiting founder review
 
 ## Approved by the founder
 
@@ -25,6 +26,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Four gated stages, with only Stage 1 in the MVP
 - Decoys in the agent's normal tool list
 - M0 results and ADR-018
+- M1 and its choices
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -32,18 +34,19 @@ Read this first when joining the project. Update it at the end of every mileston
 - **M0**, throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results).
 - **M1**, product code: 47 automated tests pass. They were checked by breaking 25 protections one at a time; every break was caught.
 
-Nothing is connected to live traffic yet. The proxy, web guard, decoys, rules, console and explanations remain plans.
+- **M2**, product code: 87 automated tests in total pass, most over real local connections. Breaking 32 protections one at a time was caught 31 times; the last is a duplicate check. The real programs were also run together by hand.
+
+Decoys, canaries, rules, incidents, the console and explanations remain plans. IGRIS records and controls traffic but does not yet detect attacks.
 
 ## Known issues
 
 | Issue | Effect | Next action |
 |---|---|---|
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
-| One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | Measure product code again in M2 |
-| Failed logins and blocked requests are not yet rate limited | A flood could fill storage | Built in M2 |
-| Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Choose a checking tool in M2 |
+| One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
+| Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
-| Real third-party MCP clients are untested | Some may behave differently | Try one in M2 |
+| Real third-party MCP clients are untested | Some may behave differently | Try one before M7 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
 | Legal claims are unverified | Blocks any pilot with real data | Professional advice before Stage 2 |
@@ -56,6 +59,6 @@ Nothing is connected to live traffic yet. The proxy, web guard, decoys, rules, c
 
 ## Next tasks
 
-1. Founder reviews M1.
-2. Start M2, the MCP proxy and web guard, once approved.
+1. Founder reviews M2 and ADR-019.
+2. Start M3, decoys and canaries, once approved.
 3. Start customer interviews.

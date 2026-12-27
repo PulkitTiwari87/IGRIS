@@ -1,6 +1,6 @@
 # IGRIS AI: Implementation Plan and Roadmap
 
-**Status:** Approved by founder 2026-12-27. M0 is complete. M1 is built and awaits founder review.
+**Status:** Approved by founder 2026-12-27. M0 is complete. M1 is complete. M2 is built and awaits founder review.
 **Date:** 2026-12-27
 
 This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
@@ -45,7 +45,7 @@ Throwaway tests, not product code.
 **If it fails:** choose between a custom MCP proxy, narrower protocol support or separate processes before continuing.
 
 ### M1: Shared foundation
-**Status:** built and tested 2026-12-27, awaiting founder review.
+**Status:** complete, approved 2026-12-27.
 
 **Covers:** FR-2, FR-3, FR-41, and event storage for FR-4 and FR-30
 **Done when:**
@@ -55,6 +55,8 @@ Throwaway tests, not product code.
 - Tests run with one command on Windows.
 
 ### M2: MCP proxy and web guard
+**Status:** built and tested 2026-12-27, awaiting founder review.
+
 **Covers:** FR-1, FR-4 to FR-6, FR-29, FR-30, and the test servers in FR-27 and FR-44
 **Done when:**
 - **Internal:** approved tools work and unapproved ones do not. Changing one word in a definition blocks the tool.

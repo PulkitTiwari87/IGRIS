@@ -1,6 +1,6 @@
 # IGRIS AI: API Specification
 
-**Status:** Approved by founder 2026-12-27. Planned, not built.
+**Status:** Approved by founder 2026-12-27. The proxy and web guard are built (M2), without decoys and canaries. The console and explanations are planned.
 **Date:** 2026-12-27
 
 IGRIS has three interfaces on separate local ports. Port numbers are configurable.
@@ -28,7 +28,7 @@ Accepts MCP messages over Streamable HTTP. The exact message format follows the 
 | `tools/call` | Processed as described in the [architecture](ARCHITECTURE.md#how-a-tool-call-works) |
 | Resources, prompts and other features | Not offered |
 
-Older MCP clients are supported as far as the SDK allows. This must be confirmed in milestone M0.
+Older MCP clients are supported as far as the SDK allows; see the [M0 results](DECISIONS/README.md#m0-results). Several calls packed into one request are refused.
 
 ### What the agent sees when something is refused
 
@@ -38,6 +38,7 @@ Older MCP clients are supported as far as the SDK allows. This must be confirmed
 | Unknown, unapproved or changed tool | "Tool unavailable" |
 | Canary value found | "Tool unavailable"; the next request gets 401 |
 | Request too large | HTTP 413 |
+| Request not finished in time | HTTP 408 |
 | Too many requests | HTTP 429 |
 | Event cannot be saved | "Service unavailable"; no result is returned |
 | Upstream server fails | "Tool failed"; internal details are not included |
@@ -58,9 +59,18 @@ Accepts ordinary HTTP requests and forwards them to one configured test web app.
 | Request too large | HTTP 413 |
 | Too many requests | HTTP 429 |
 | Event cannot be saved | HTTP 503 |
-| Web app fails | HTTP 502 without internal details |
+| Web app fails, is too slow or sends too much | HTTP 502 without internal details |
+| Request not finished in time | HTTP 408 |
+| Address that is not a plain path | HTTP 400 |
+| Method other than GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS | HTTP 405 |
 
 Responses never mention decoys, canaries or incidents. The guard does not need a login of its own, because visitors are anonymous.
+
+The web app receives the visitor's address in `X-Forwarded-For`, set only by the guard, and the guard's credential in `X-IGRIS-Guard`. Anything a visitor sends in those headers is removed.
+
+### Limits
+
+Starting guesses, set in `igris/settings.py`: 50 requests per second for each agent or address after a burst of 100, requests up to 256 KB, tool results up to 1 MB, web pages up to 10 MB, and 30 seconds for each reply.
 
 ## Console
 

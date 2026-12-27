@@ -12,9 +12,10 @@ from igris.events import add_event
 class AccessDenied(Exception):
     """The reason is for the event log. Do not show it to the agent."""
 
-    def __init__(self, reason):
+    def __init__(self, reason, agent_id=None):
         super().__init__(reason)
         self.reason = reason
+        self.agent_id = agent_id
 
 
 def _hash(token: str) -> str:
@@ -43,7 +44,7 @@ def issue_token(db, agent_id: str, lifetime: timedelta) -> str:
 
 
 def check_token(db, token: str | None) -> str:
-    """Returns the agent's ID, or records the failure and raises AccessDenied."""
+    """Returns the agent's ID or raises AccessDenied, which the caller must record."""
     agent = db.execute("SELECT * FROM agents WHERE token_hash = ?", (_hash(token),)).fetchone() if token else None
     if not token:
         reason = "missing"
@@ -55,10 +56,7 @@ def check_token(db, token: str | None) -> str:
         reason = "expired"
     else:
         return agent["id"]
-    add_event(
-        db, "auth.failed", "system", channel="mcp", agent_id=agent["id"] if agent else None, data={"reason": reason}
-    )
-    raise AccessDenied(reason)
+    raise AccessDenied(reason, agent["id"] if agent else None)
 
 
 def revoke_token(db, agent_id: str, actor: str, reason: str) -> bool:

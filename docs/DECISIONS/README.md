@@ -24,6 +24,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-016 | Addresses are linked only through reused canaries | Accepted |
 | ADR-017 | The console uses an Aegis-style design and colour theme | Accepted |
 | ADR-018 | Build on the official MCP SDK, in one process | Accepted |
+| ADR-019 | Check the real server's tools before every call | Proposed |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -166,9 +167,29 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | Web page, 20 requests in progress | 30 and 9 ms | 55 and 28 ms | none set |
 | MCP call, 20 requests in progress | 40 and 26 ms | 202 and 81 ms | none set |
 
-The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. **Proposed, awaiting founder review:** M1 uses `NORMAL`, because the lab uses synthetic data and speed under load is better. Reconsider `FULL` before a pilot, where evidence must survive a power cut.
+The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. M1 uses `NORMAL` (accepted 2026-12-27), because the lab uses synthetic data and speed under load is better. Reconsider `FULL` before a pilot, where evidence must survive a power cut.
 
 **Not tested:** real third-party MCP clients, long tool lists (pagination), streaming, resources, prompts, elicitation, WebSockets, large bodies, and refusing traffic when saving fails (M2).
+
+## ADR-019: Check the real server's tools before every call
+**Proposed, 2026-12-27** (made in M2; awaiting founder review)
+**Decision:** For each call, IGRIS opens a fresh connection to the real MCP server, compares all tool definitions with the approved ones, and only then forwards the call.
+**Alternative:** Check only when an agent lists tools, or keep one shared connection.
+**Why:** A changed tool is blocked on the very next call. Agents share no connection state, and restarting the real server does no harm.
+**Cost:** More time per call, and very long tool lists would be slow. A server can still change what a tool *does* without changing its definition.
+
+## M2 measurements
+
+**2026-12-27**, the real proxy and guard on the same laptop as M0. The load generator, both lab servers and IGRIS shared one process, which exaggerates the figures under load.
+
+| Traffic | Added time, 95th percentile | Target |
+|---|---|---|
+| Web page, one at a time | 4.7 ms | under 5 ms |
+| MCP call, one at a time | 26 ms | under 100 ms |
+| Web page, 20 at once | 77 ms | none set |
+| MCP call, 20 at once | 579 ms | none set |
+
+One run only. The web figure is too close to its target to call it safely met.
 
 ## Still to decide
 

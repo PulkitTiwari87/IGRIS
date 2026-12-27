@@ -53,6 +53,19 @@ CREATE TABLE IF NOT EXISTS blocks (
     expiry_saved INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE INDEX IF NOT EXISTS blocks_source ON blocks (source, expires_at);
+
+CREATE TABLE IF NOT EXISTS tools (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    definition TEXT NOT NULL,
+    definition_hash TEXT NOT NULL,
+    is_decoy INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'replaced')),
+    first_seen_at TEXT NOT NULL,
+    decided_at TEXT,
+    UNIQUE (name, definition_hash)
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS tools_one_approved ON tools (name) WHERE status = 'approved';
 """
 
 

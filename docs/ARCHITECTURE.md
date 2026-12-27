@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Architecture
 
-**Status:** Approved by founder 2026-12-27. The shared foundation is built (M1); the rest is planned.
+**Status:** Approved by founder 2026-12-27. The foundation, proxy and web guard are built (M1, M2); decoys, rules, console and explainer are planned.
 **Date:** 2026-12-27
 **Builds on:** [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) and [THREAT_MODEL.md](THREAT_MODEL.md). IDs such as T8 refer to the threat model.
 
@@ -52,9 +52,9 @@ These are modules in one codebase, not separate services.
 ## How a tool call works
 
 1. Check the agent's token. Refuse it if unknown, expired or revoked.
-2. Check that the tool is approved and its definition is unchanged.
-3. Scan the arguments for canary values.
-4. Save a `tool.call` event. **If saving fails, refuse the call.**
+2. Scan the arguments for canary values (planned, M3).
+3. Save a `tool.call` event, so that even a refused attempt leaves evidence. **If saving fails, refuse the call.**
+4. Check that the tool is approved and its definition is unchanged. If not, save `tool.refused` and stop.
 5. If a canary value was found, do not forward the call. Open an incident and apply policy.
 6. Otherwise, send it to the decoy or the real server.
 7. Save a `tool.result` event. **If saving fails, withhold the result.** The real tool may already have acted, so the call stays visible as having no recorded result.
@@ -64,7 +64,7 @@ These are modules in one codebase, not separate services.
 
 1. Take the source address from the network connection. Ignore forwarded-address headers.
 2. If the address is blocked or over its rate limit, refuse the request.
-3. Check the login form and authorization header for canary values.
+3. Check the login form and authorization header for canary values (planned, M3).
 4. Save a `web.request` event. **If saving fails, refuse the request.** Form bodies are never saved.
 5. If a canary was found, do not forward the request. Open an incident and apply policy.
 6. Otherwise, serve the decoy or forward to the test web app.

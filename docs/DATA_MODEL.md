@@ -1,6 +1,6 @@
 # IGRIS AI: Data Model
 
-**Status:** Approved by founder 2026-12-27. `agents`, `events` and `blocks` are built (M1); the other tables are planned.
+**Status:** Approved by founder 2026-12-27. `agents`, `events`, `blocks` and `tools` are built; `canaries` and `incidents` are planned.
 **Date:** 2026-12-27
 **Database:** SQLite, one file
 

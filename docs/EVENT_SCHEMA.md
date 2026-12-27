@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. Storage is built (M1); most event types are not produced yet.
+**Status:** Approved by founder 2026-12-27. Storage, access, tool and web events are built (M2). Deception, incident and explanation events are planned.
 **Date:** 2026-12-27
 **Schema version:** 1
 
@@ -30,7 +30,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 
 | Type | Actor | `data` |
 |---|---|---|
-| `auth.failed` | system | `reason`: missing, unknown, expired or revoked |
+| `auth.failed` | system | `reason`: missing, unknown, expired or revoked; `count` |
 | `token.issued` | analyst | `expires_at` |
 | `token.revoked` | analyst or rule | `reason` |
 | `analyst.login` | analyst | none |
@@ -46,8 +46,8 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 | `tool.approved` | analyst | `definition_hash` |
 | `tool.rejected` | analyst | `definition_hash` |
 | `tool.call` | agent | `arguments`, `truncated` |
-| `tool.result` | system | `status`, `duration_ms`, `content`, `truncated` |
-| `tool.refused` | system | `reason`: not approved, changed, canary found, too large or rate limited |
+| `tool.result` | system | `status`: ok, error, failed or too large; `duration_ms`, `content`, `structured`, `truncated` |
+| `tool.refused` | system | `reason`: not approved, changed, canary found, too large or rate limited; `count` for the last two |
 
 `client_name` and `client_version` are self-declared by the agent and are not proof of identity.
 
@@ -56,8 +56,8 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 | Type | Actor | `data` |
 |---|---|---|
 | `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `truncated` |
-| `web.result` | system | `status`, `duration_ms`, `size` |
-| `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large or rate limited; `count` |
+| `web.result` | system | `status`, `duration_ms`, `size`; `failed` is true when the web app gave no usable reply |
+| `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large, rate limited, bad address or method not allowed; `count` |
 
 `user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy.
 
@@ -92,7 +92,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 
 ## Rules for events
 
-1. A `tool.call` or `web.request` is saved before it is forwarded. The exception is repeated `web.refused` events, which are saved as counts.
+1. A `tool.call` or `web.request` is saved before it is forwarded. Repeated refusals are saved as counts, at most once a second for each agent or address and reason.
 2. A call or request with no matching result or refusal is shown as **"outcome unknown"**.
 3. Redaction and size limits are applied before saving. If anything was cut, `data` contains `truncated: true`. Data still too large is replaced by a `preview` of its first part.
 4. Live canary values never appear in an event. They are replaced with the canary ID.

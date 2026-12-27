@@ -1,6 +1,6 @@
 # IGRIS AI: Security Model
 
-**Status:** Approved by founder 2026-12-27. Tokens, event storage and temporary blocks are built (M1); the rest is planned.
+**Status:** Approved by founder 2026-12-27. Controls for tokens, events, blocks, tool approval, the proxy and the web guard are built (M1, M2); the rest is planned.
 **Date:** 2026-12-27
 
 The [threat model](THREAT_MODEL.md) says what could go wrong. This document sets the rules IGRIS must follow. IDs such as T8 refer to the threat model.

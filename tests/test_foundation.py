@@ -146,6 +146,12 @@ def test_a_secret_across_the_cut_is_still_removed():
     assert cut and "hunter" not in text
 
 
+def test_a_secret_split_by_the_first_cut_is_removed():
+    # Many secrets shrink the text, so the end of the scanned part becomes the end of the stored part.
+    text, cut = clean("password=" + "x" * 63_880 + " http://user:hunter2hunter2" + "z" * 200 + "@host")
+    assert cut and "hunter" not in text
+
+
 def test_large_and_deep_data_is_cut_and_marked(db):
     deep = "end"
     for _ in range(500):
@@ -185,7 +191,7 @@ def test_only_a_hash_of_the_token_is_stored(db, path):
         check_token(db, stored)
 
 
-def test_bad_tokens_are_refused_and_recorded(db, clock):
+def test_bad_tokens_are_refused(db, clock):
     expired = issue_token(db, "expired", HOUR)
     clock.forward(minutes=59, seconds=59)
     assert check_token(db, expired) == "expired"
@@ -193,13 +199,11 @@ def test_bad_tokens_are_refused_and_recorded(db, clock):
     revoked = issue_token(db, "revoked", HOUR)
     revoke_token(db, "revoked", "analyst", "test")
     cases = [(None, "missing"), ("", "missing"), ("igris_invented", "unknown"), (expired, "expired"), (revoked, "revoked")]
-    for token, reason in cases:
+    agents = [None, None, None, "expired", "revoked"]
+    for (token, reason), agent_id in zip(cases, agents, strict=True):
         with pytest.raises(AccessDenied) as denied:
             check_token(db, token)
-        assert denied.value.reason == reason
-    failures = events(db, "auth.failed")
-    assert [e["data"]["reason"] for e in failures] == [reason for _, reason in cases]
-    assert [e["agent_id"] for e in failures] == [None, None, None, "expired", "revoked"]
+        assert (denied.value.reason, denied.value.agent_id) == (reason, agent_id)
 
 
 def test_revocation_is_final_and_recorded_once(db):
@@ -329,7 +333,6 @@ def test_nothing_changes_when_its_event_cannot_be_saved(db, clock):
         lambda: issue_token(db, "agent-2", HOUR),
         lambda: block(db, "127.0.0.3"),
         lambda: undo_block(db, block_id),
-        lambda: check_token(db, "igris_invented"),
     ):
         with pytest.raises(sqlite3.IntegrityError, match="disk full"):
             action()
