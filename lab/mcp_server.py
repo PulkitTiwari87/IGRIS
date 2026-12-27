@@ -40,9 +40,10 @@ class LabMcpServer:
     def __init__(self, token: str):
         self.tools = copy.deepcopy(TOOLS)
         self.calls = []  # (tool, arguments) of every call that really arrived
-        self.before_call = lambda: None  # tests use these three to cause trouble
+        self.before_call = lambda: None  # tests use these four to cause trouble
         self.delay = 0
         self.extra = ""
+        self.page_size = 100
         self._expected = f"Bearer {token}".encode()
         server = Server("lab-documents", version="1.0", on_list_tools=self._list, on_call_tool=self._call)
         self._app = server.streamable_http_app(json_response=True, stateless_http=True)
@@ -53,7 +54,12 @@ class LabMcpServer:
         await self._app(scope, receive, send)
 
     async def _list(self, ctx, params):
-        return types.ListToolsResult(tools=[types.Tool.model_validate(t) for t in self.tools])
+        start = int(params.cursor or 0) if params else 0
+        end = start + self.page_size
+        return types.ListToolsResult(
+            tools=[types.Tool.model_validate(t) for t in self.tools[start:end]],
+            next_cursor=str(end) if end < len(self.tools) else None,
+        )
 
     async def _call(self, ctx, params):
         arguments = params.arguments or {}

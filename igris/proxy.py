@@ -138,8 +138,8 @@ class McpProxy:
             if self._check(scope["igris.token"]) is None:
                 return _error("Tool unavailable")
             return result
-        except sqlite3.Error:
-            log.exception("the event store is unavailable")
+        except Exception:  # whatever it was, the event may be missing, so the result is withheld
+            log.exception("could not complete or record a tool call")
             return _error("Service unavailable")
 
     async def _answer(self, params) -> tuple[str, types.CallToolResult, dict]:

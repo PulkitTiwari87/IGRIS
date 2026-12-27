@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import Implementation
 
 from igris import store
-from igris.__main__ import server
+from igris.__main__ import serve, server
 from igris.blocks import create_block, undo_block
 from igris.guard import WebGuard
 from igris.limits import RateLimiter, Refusals
@@ -400,6 +401,47 @@ async def test_one_request_cannot_carry_many_calls(w):
     assert w.mcp.calls == []
 
 
+@pytest.mark.parametrize("arguments", [{}, {"name": 5}, {"name": "x" * 50_000}], ids=["missing", "wrong type", "large"])
+async def test_unusual_arguments_still_leave_evidence(w, arguments):
+    w.approve("read_document")
+    async with w.agent(w.token) as agent:
+        assert text(await agent.call_tool("read_document", arguments)) == "No such document."
+    assert [e["type"] for e in w.events("tool.call", "tool.result")] == ["tool.call", "tool.result"]
+    assert w.mcp.calls == [("read_document", arguments)]
+
+
+async def test_a_large_result_arrives_whole_and_is_saved_shortened(w):
+    w.approve("list_documents")
+    w.mcp.extra = "y" * 50_000
+    async with w.agent(w.token) as agent:
+        assert text(await agent.call_tool("list_documents")).endswith(w.mcp.extra)
+    saved = w.events("tool.result")[0]["data"]
+    assert saved["truncated"] is True and len(json.dumps(saved)) < 16_000
+
+
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+async def test_an_unexpected_error_reveals_nothing(w, mode, monkeypatch):
+    w.approve("list_documents")
+
+    def broken(*args, **kwargs):
+        raise ValueError("internal detail")
+
+    async with w.agent(w.token, mode=mode) as agent:
+        monkeypatch.setattr("igris.proxy.add_event", broken)
+        assert text(await agent.call_tool("list_documents")) == "Service unavailable"
+    assert w.mcp.calls == []
+
+
+async def test_tool_lists_in_pages_are_read_whole_or_not_at_all(w, monkeypatch):
+    w.mcp.page_size = 1
+    w.approve("read_document", "list_documents")
+    async with w.agent(w.token) as agent:
+        assert len((await agent.list_tools()).tools) == 2
+        monkeypatch.setattr("igris.proxy.MAX_TOOL_PAGES", 1)
+        with pytest.raises(MCPError, match="Service unavailable"):
+            await agent.list_tools()
+
+
 async def test_agents_are_offered_tools_and_nothing_else(w):
     async with w.agent(w.token) as agent:
         offered = agent.server_capabilities.model_dump(exclude_none=True)
@@ -629,7 +671,49 @@ def test_secrets_are_not_shown_with_the_settings():
     assert MCP_TOKEN not in shown and APP_SECRET not in shown
 
 
+async def test_stopping_saves_the_last_refusals(tmp_path, monkeypatch):
+    port = free_port()
+    settings = Settings(
+        mcp_token=MCP_TOKEN, app_secret=APP_SECRET, mcp_url=f"http://127.0.0.1:{free_port()}/mcp",
+        proxy_port=port, guard_port=free_port(), database=str(tmp_path / "igris.db"), timeout=0.2,
+    )
+    monkeypatch.setattr("igris.__main__.UPKEEP_SECONDS", 60)  # so that only stopping can save them
+    handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        program = asyncio.create_task(serve(settings))
+        async with httpx2.AsyncClient(trust_env=False) as http:
+            for _ in range(200):
+                try:
+                    await http.get(f"http://127.0.0.1:{port}/mcp")
+                    break
+                except httpx2.ConnectError:
+                    await asyncio.sleep(0.02)
+            for _ in range(9):
+                await http.get(f"http://127.0.0.1:{port}/mcp")
+        signal.raise_signal(signal.SIGINT)  # what Ctrl+C does
+        await asyncio.wait_for(program, 10)
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
+    db = store.connect(tmp_path / "igris.db")
+    assert [json.loads(r["data"])["count"] for r in db.execute("SELECT data FROM events ORDER BY id")] == [1, 9]
+    db.close()
+
+
 # --- the real program, started the way a person starts it ---
+
+
+def test_neither_side_runs_when_the_other_cannot_start(tmp_path):
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        env = {
+            **os.environ, "PYTHONPATH": str(Path(__file__).parent.parent), "IGRIS_MCP_TOKEN": MCP_TOKEN,
+            "IGRIS_APP_SECRET": APP_SECRET, "IGRIS_MCP_URL": f"http://127.0.0.1:{free_port()}/mcp",
+            "IGRIS_PROXY_PORT": str(free_port()), "IGRIS_GUARD_PORT": str(taken.getsockname()[1]),
+        }
+        done = subprocess.run([sys.executable, "-m", "igris", "serve"], cwd=tmp_path, env=env, capture_output=True, timeout=20)
+    assert done.returncode != 0
 
 
 async def test_the_command_line_from_start_to_finish(tmp_path):
@@ -648,7 +732,8 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
 
     async with running(LabMcpServer(MCP_TOKEN), ports[0], "on"):
         program = subprocess.Popen(
-            [sys.executable, "-m", "igris", "serve"], cwd=tmp_path, env=env, stdout=subprocess.PIPE, text=True
+            [sys.executable, "-m", "igris", "serve"], cwd=tmp_path, env=env, stdout=subprocess.PIPE, text=True,
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         )
         try:
             assert "Web guard" in await asyncio.to_thread(program.stdout.readline)
@@ -672,7 +757,17 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
                 reply = await http.post(w.proxy_url, headers={"authorization": f"Bearer {token}"}, json={})
             assert reply.status_code == 401
             await asyncio.to_thread(igris, "approve", "0" * 64, fails=True)
+
+            async with httpx2.AsyncClient(trust_env=False) as http:
+                for _ in range(10):
+                    await http.post(w.proxy_url, json={})
+            program.send_signal(getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM))
+            assert await asyncio.to_thread(program.wait, 10) == 0
+            db = store.connect(tmp_path / "igris.db")
+            failed = [json.loads(r["data"]) for r in db.execute("SELECT data FROM events WHERE type = 'auth.failed'")]
+            db.close()
+            assert sum(f["count"] for f in failed if f["reason"] == "missing") == 10  # nothing lost on stopping
         finally:
-            program.terminate()
+            program.kill()
             program.wait(10)
             program.stdout.close()

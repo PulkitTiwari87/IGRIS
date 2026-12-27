@@ -52,6 +52,21 @@ All levels except evaluation run with one command.
 | T23 | Two installations have different decoy paths and content |
 | T24 | A flood of refused requests is saved as counts within the storage limit |
 
+Built so far, all in `tests/`:
+
+| Test | Where |
+|---|---|
+| T1, T17 | `test_the_servers_refuse_anyone_who_goes_around_igris` |
+| T2 | `test_identity_comes_only_from_the_token` |
+| T3 | `test_every_bad_token_gets_the_same_answer`, `test_the_agents_token_goes_nowhere` |
+| T4 | `test_changing_one_word_blocks_the_tool_until_it_is_approved_again` |
+| T14, size limits only | `test_agent_limits`, `test_visitor_limits` |
+| T15, T20 | `test_foundation.py` |
+| T16 | `test_no_call_reaches_the_server_when_events_cannot_be_saved`, `test_the_web_app_stops_when_events_cannot_be_saved` |
+| T18 | `test_visitors_cannot_claim_an_address_or_the_guards_secret`, `test_a_blocked_address_is_refused_until_the_block_ends` |
+| T22 | `test_no_request_can_choose_another_destination` |
+| T24, repeats as counts only | `test_agent_limits`, `test_visitor_limits` |
+
 ## Important failure cases
 
 - The upstream server fails or times out after a call is recorded.

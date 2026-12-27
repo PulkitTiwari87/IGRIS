@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import logging
+import signal
 import sqlite3
 import sys
 from datetime import timedelta
@@ -20,6 +21,7 @@ from igris.tokens import issue_token, revoke_token
 from igris.tools import DecisionRefused, decide_tool
 
 log = logging.getLogger("igris")
+UPKEEP_SECONDS = 1
 
 
 def server(app, port, **options) -> uvicorn.Server:
@@ -37,7 +39,7 @@ async def serve(settings: Settings):
 
     async def upkeep():
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(UPKEEP_SECONDS)
             try:
                 refusals.flush()
                 record_expired_blocks(db)
@@ -52,6 +54,16 @@ async def serve(settings: Settings):
         log.warning("could not read the MCP server's tools yet (%s)", type(error).__name__)
 
     servers = [server(proxy, settings.proxy_port, lifespan="on"), server(guard, settings.guard_port, lifespan="off")]
+
+    def stop(*_):
+        for s in servers:
+            s.should_exit = True
+
+    # Uvicorn repeats a stop signal once it has stopped. Without these handlers that would end the
+    # whole program before the last events are saved.
+    for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), stop)
     running = [asyncio.create_task(s.serve()) for s in servers]
     helper = asyncio.create_task(upkeep())
     print(f"MCP proxy: http://127.0.0.1:{settings.proxy_port}/mcp   Web guard: http://127.0.0.1:{settings.guard_port}", flush=True)
@@ -59,14 +71,15 @@ async def serve(settings: Settings):
         # Both or neither: a stopped side must not leave the other running unnoticed.
         await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
     finally:
-        for s in servers:
-            s.should_exit = True
+        stop()
         await asyncio.gather(*running, return_exceptions=True)
         helper.cancel()
-        refusals.flush()
         await proxy.close()
         await guard.close()
-        db.close()
+        try:
+            refusals.flush()
+        finally:
+            db.close()
 
 
 def show_tools(db, full: bool):

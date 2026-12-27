@@ -173,10 +173,10 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 
 ## ADR-019: Check the real server's tools before every call
 **Proposed, 2026-12-27** (made in M2; awaiting founder review)
-**Decision:** For each call, IGRIS opens a fresh connection to the real MCP server, compares all tool definitions with the approved ones, and only then forwards the call.
+**Decision:** For each call, IGRIS first asks the real MCP server for all its tool definitions and compares them with the approved ones. Only then does it forward the call. Each of the two steps starts a fresh MCP session.
 **Alternative:** Check only when an agent lists tools, or keep one shared connection.
 **Why:** A changed tool is blocked on the very next call. Agents share no connection state, and restarting the real server does no harm.
-**Cost:** More time per call, and very long tool lists would be slow. A server can still change what a tool *does* without changing its definition.
+**Cost:** Two exchanges with the real server per call, so more time (measured below), and very long tool lists would be slow. A server can still change what a tool *does* without changing its definition.
 
 ## M2 measurements
 
