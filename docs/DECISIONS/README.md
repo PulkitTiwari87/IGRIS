@@ -23,7 +23,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-015 | Automatic web blocks are temporary, capped and undoable | Accepted |
 | ADR-016 | Addresses are linked only through reused canaries | Accepted |
 | ADR-017 | The console uses an Aegis-style design and colour theme | Accepted |
-| ADR-018 | Build on the official MCP SDK, in one process | Proposed |
+| ADR-018 | Build on the official MCP SDK, in one process | Accepted |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -133,7 +133,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 **Cost:** The two products may look related, and Aegis is a direct competitor on the web side. Review this before any public release.
 
 ## ADR-018: Build on the official MCP SDK, in one process
-**Proposed, 2026-12-27** (result of M0; awaiting founder review)
+**Accepted, 2026-12-27** (result of M0)
 **Decision:** Use the SDK for the MCP proxy, run both entry points in one process, and commit each event before continuing. The fallback of a custom MCP proxy is not needed.
 **Why:** All 29 M0 checks passed. See the results below.
 **Rules learned from M0:**
@@ -166,7 +166,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | Web page, 20 requests in progress | 30 and 9 ms | 55 and 28 ms | none set |
 | MCP call, 20 requests in progress | 40 and 26 ms | 202 and 81 ms | none set |
 
-The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. M1 chooses the mode.
+The laptop's own speed changed about threefold during the runs, so these are rough figures and do not rank the two saving modes precisely. The load generator shared the same computer. `NORMAL` can lose the latest events in a power cut, though not when IGRIS itself crashes. M1 uses `NORMAL`, because the lab uses synthetic data and speed under load is better. Reconsider `FULL` before a pilot, where evidence must survive a power cut.
 
 **Not tested:** real third-party MCP clients, long tool lists (pagination), streaming, resources, prompts, elicitation, WebSockets, large bodies, and refusing traffic when saving fails (M2).
 

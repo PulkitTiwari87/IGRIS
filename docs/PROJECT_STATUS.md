@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-27
-**Phase:** E, incremental build (M0)
-**Code:** Throwaway M0 proof only
+**Phase:** E, incremental build (M1)
+**Code:** Shared foundation in `igris/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -14,7 +14,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - Review of Aegis, its paper and the FBI advisory on ARTEX
 - Internal and foreign agent defence merged into [one implementation plan](DEVELOPMENT_ROADMAP.md)
 - Local git repository and IGRIS `CLAUDE.md`
-- Milestone M0 checks, awaiting founder review
+- Milestone M0: both entry points proven
+- Milestone M1: event storage, agent tokens and temporary blocks, awaiting founder review
 
 ## Approved by the founder
 
@@ -23,11 +24,15 @@ Read this first when joining the project. Update it at the end of every mileston
 - Console design and colour theme similar to Aegis (ADR-017)
 - Four gated stages, with only Stage 1 in the MVP
 - Decoys in the agent's normal tool list
+- M0 results and ADR-018
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
 
-Milestone M0 only, with throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results). No product code or security control exists yet; those descriptions remain plans.
+- **M0**, throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results).
+- **M1**, product code: 33 automated tests pass. They were checked by breaking 20 protections one at a time; every break was caught.
+
+Nothing is connected to live traffic yet. The proxy, web guard, decoys, rules, console and explanations remain plans.
 
 ## Known issues
 
@@ -35,6 +40,8 @@ Milestone M0 only, with throwaway code: 29 of 29 checks passed. See the [results
 |---|---|---|
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | Measure product code again in M2 |
+| Failed logins and blocked requests are not yet rate limited | A flood could fill storage | Built in M2 |
+| Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
 | Real third-party MCP clients are untested | Some may behave differently | Try one in M2 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
@@ -48,6 +55,6 @@ Milestone M0 only, with throwaway code: 29 of 29 checks passed. See the [results
 
 ## Next tasks
 
-1. Founder reviews the M0 results and ADR-018.
-2. Start M1, the shared foundation, once approved.
+1. Founder reviews M1.
+2. Start M2, the MCP proxy and web guard, once approved.
 3. Start customer interviews.

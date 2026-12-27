@@ -2,7 +2,7 @@
 
 IGRIS is a planned defensive security tool against hostile AI agents. It aims to detect both an organisation's own agents being hijacked and foreign agents attacking from outside, show the evidence, and contain them under explicit policy.
 
-> **Status: early proof.** Milestone M0 has throwaway test code only; there is no product to run yet. See [project status](docs/PROJECT_STATUS.md).
+> **Status: early build.** The shared foundation (events, tokens, temporary blocks) is built and tested. There is nothing to run as a product yet. See [project status](docs/PROJECT_STATUS.md).
 
 ## First demonstration
 

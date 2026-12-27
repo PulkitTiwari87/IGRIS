@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. No tests exist yet.
+**Status:** Approved by founder 2026-12-27. M1 tests exist in `tests/`; the rest is planned.
 **Date:** 2026-12-27
 
 ## Principles

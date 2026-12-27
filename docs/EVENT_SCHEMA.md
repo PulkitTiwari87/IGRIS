@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. Planned, not built.
+**Status:** Approved by founder 2026-12-27. Storage is built (M1); most event types are not produced yet.
 **Date:** 2026-12-27
 **Schema version:** 1
 
@@ -78,7 +78,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 | `action.approved` | analyst | `action`, `note` |
 | `action.rejected` | analyst | `action`, `note` |
 | `block.created` | rule or analyst | `block_id`, `expires_at` |
-| `block.skipped` | rule | `reason`: cap reached or never-block list |
+| `block.skipped` | rule | `reason`: cap reached or never-block list. Also used when the list refuses an analyst's block |
 | `block.expired` | system | `block_id` |
 | `block.undone` | analyst | `block_id`, `note` |
 
@@ -94,7 +94,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 
 1. A `tool.call` or `web.request` is saved before it is forwarded. The exception is repeated `web.refused` events, which are saved as counts.
 2. A call or request with no matching result or refusal is shown as **"outcome unknown"**.
-3. Redaction and size limits are applied before saving.
+3. Redaction and size limits are applied before saving. If anything was cut, `data` contains `truncated: true`. Data still too large is replaced by a `preview` of its first part.
 4. Live canary values never appear in an event. They are replaced with the canary ID.
 5. Events are never edited or deleted by the application.
 6. New optional fields may be added without a new version. Renaming, removing or changing the meaning of a field needs one.

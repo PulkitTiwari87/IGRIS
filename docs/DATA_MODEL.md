@@ -1,6 +1,6 @@
 # IGRIS AI: Data Model
 
-**Status:** Approved by founder 2026-12-27. Planned, not built.
+**Status:** Approved by founder 2026-12-27. `agents`, `events` and `blocks` are built (M1); the other tables are planned.
 **Date:** 2026-12-27
 **Database:** SQLite, one file
 
@@ -68,12 +68,13 @@ Exactly one of `agent_id` and `source` is set.
 | `created_at` | text | UTC |
 | `expires_at` | text | UTC, always set |
 | `undone_at` | text, optional | Set once |
+| `expiry_saved` | integer | 0 or 1; whether the `block.expired` event has been written |
 
 A block is active until `expires_at` or `undone_at`, whichever comes first. Expiry is checked on every request, so it works even if the `block.expired` event is written late.
 
 ### `events`
 
-Columns match the [event schema](EVENT_SCHEMA.md). `data` is stored as JSON text. Database triggers refuse updates and deletes.
+Columns match the [event schema](EVENT_SCHEMA.md). `data` is stored as JSON text. Database triggers refuse updates, deletes and replacing an existing row.
 
 Indexes: `(agent_id, id)`, `(source, id)`, `(incident_id, id)` and `(call_id)`.
 
