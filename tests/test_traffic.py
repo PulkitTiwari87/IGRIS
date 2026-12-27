@@ -400,6 +400,15 @@ async def test_one_request_cannot_carry_many_calls(w):
     assert w.mcp.calls == []
 
 
+async def test_agents_are_offered_tools_and_nothing_else(w):
+    async with w.agent(w.token) as agent:
+        offered = agent.server_capabilities.model_dump(exclude_none=True)
+        assert set(offered) == {"tools"}
+        for ask in (agent.list_resources, agent.list_prompts, agent.list_resource_templates):
+            with pytest.raises(MCPError):
+                await ask()
+
+
 # --- foreign side: web guard ---
 
 

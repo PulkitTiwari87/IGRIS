@@ -34,7 +34,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - **M0**, throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results).
 - **M1**, product code: 47 automated tests pass. They were checked by breaking 25 protections one at a time; every break was caught.
 
-- **M2**, product code: 87 automated tests in total pass, most over real local connections. Breaking 32 protections one at a time was caught 31 times; the last is a duplicate check. The real programs were also run together by hand.
+- **M2**, product code: 88 automated tests in total pass, most over real local connections. Breaking 29 protections one at a time was caught 28 times; the last is a duplicate check. The real programs were also run together by hand.
 
 Decoys, canaries, rules, incidents, the console and explanations remain plans. IGRIS records and controls traffic but does not yet detect attacks.
 
