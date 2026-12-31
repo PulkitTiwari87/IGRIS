@@ -81,7 +81,7 @@ Measured on commit `d4ffdce`:
 
 - **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader.
 
-- **Research page**, first version, `site/research.html` (not published), linked from the landing page: nine chapters covering published findings, our decisions, how IGRIS works, every main M7 result, similar products, open questions and 16 sources. The sources were reopened on 2026-12-31; several papers were read only in part, which the page says. Checked in Chrome only, at desktop, tablet and phone sizes, by keyboard, with motion reduced, without JavaScript and opened as a file. Not tried on a real phone, in other browsers or with a screen reader.
+- **Research page**, first version, `site/research.html` (not published), linked from the landing page: nine chapters covering published findings, our decisions, how IGRIS works, the M7 results, similar products, open questions and 16 sources. The sources were reopened on 2026-12-31; several papers were read only in part, which the page says. Checked in Chrome only, at desktop, tablet and phone sizes, by keyboard, with motion reduced, without JavaScript and opened as a file. Not tried on a real phone, in other browsers or with a screen reader.
 
 The API connection has never been used with the real service. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. The R6 limits are guesses that have not been measured against real traffic.
 

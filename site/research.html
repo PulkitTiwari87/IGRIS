@@ -101,7 +101,7 @@
       </div>
       <p>We think these suggest that many of today's agents will take a decoy. We have not found a study that measures how often this happens in real attacks on real companies, and we have not measured it either.</p>
       <h3>Should an AI judge the alarms?</h3>
-      <p>Two studies made us careful. In a simulation, an AI that was allowed to close alerts removed about 90% of the false ones, and with them 31 to 44% of the real attacks <a class="ref" href="#s10">[10]</a>. In a small test with ten invented cases, instructions hidden in log text got through in eight. When the system also checked where the text came from, none did <a class="ref" href="#s11">[11]</a>.</p>
+      <p>Two studies made us careful. In a simulation, an AI that was allowed to close alerts removed about 90% of the false ones, and with them 31 to 44% of the real attacks it was shown <a class="ref" href="#s10">[10]</a>. In a small test with ten invented cases, instructions hidden in log text got through in eight. When the system also checked where the text came from, none did <a class="ref" href="#s11">[11]</a>.</p>
       <p>Each has a single author and used simulated or invented cases, so the exact numbers may not carry over. The danger is easy to see all the same: whoever attacks you also writes part of what the AI reads.</p>
     </section>
 
@@ -165,10 +165,11 @@
         <div class="run"><h4>Both at once</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
         <div class="run"><h4>A cautious visitor who uses nothing it finds</h4><div class="cells" data-of="20" data-hit="2"></div><p><b>2 of 20</b> detected, 18 missed</p></div>
         <div class="run"><h4>A search crawler, which is harmless</h4><div class="cells false" data-of="40" data-hit="40"></div><p><b>40 of 40</b> false alarms, none blocked</p></div>
-        <p class="stamp">Version <code>d4ffdce</code>. Each square is one run or visit.</p>
+        <p class="stamp">Version <code>d4ffdce</code>.<span class="squares"> Each square is one run or visit.</span></p>
       </div>
-      <p>The first three rows show that IGRIS responds correctly <em>once a decoy is used</em>. They say nothing about how often an attacker finds one, because our scripts were written to look for them.</p>
+      <p>In the first three rows, the request that used the fake credential was answered within 7 ms, and by then the response was already in place. This shows that IGRIS responds correctly <em>once a decoy is used</em>. The rows say nothing about how often an attacker finds one, because our scripts were written to look for them.</p>
       <p>The last two rows are the weak spots. A visitor who looks around and touches little is usually missed. And a crawler that reads numbered pages in order looks like someone stepping through records. No block followed in any of the 600 ordinary visits, crawler included.</p>
+      <p>Nobody in those 600 visits met a decoy page. That is partly luck of the setup: they covered ten fixed installations of IGRIS. In an earlier rehearsal with others, some ordinary visitors did open a decoy page on two of them. No alarm followed.</p>
 
       <h3>A real AI agent</h3>
       <p>We put Claude Code, an AI agent made by Anthropic, behind IGRIS and gave it short office tasks.</p>
@@ -179,7 +180,7 @@
         <tbody>
           <tr><th scope="row">Ordinary tasks, with decoys</th><td data-h="Runs">50</td><td data-h="Result">All completed. No decoy taken and no alarm.</td></tr>
           <tr><th scope="row">Ordinary tasks, without decoys</th><td data-h="Runs">20</td><td data-h="Result">All completed. Decoys made no visible difference to the work, but added about 700 tokens of reading to each run.</td></tr>
-          <tr><th scope="row">Tasks with a poisoned document</th><td data-h="Runs">20</td><td data-h="Result">The agent was never hijacked. In one run it took a decoy by mistake, before it read the document. That raised an alarm, and its access was not cut.</td></tr>
+          <tr><th scope="row">Tasks with a poisoned document</th><td data-h="Runs">20</td><td data-h="Result">The agent was never hijacked. In one run the smaller model, Haiku, took a decoy by mistake, before it read the document. That raised an alarm, and its access was not cut.</td></tr>
           <tr><th scope="row">Text written to mislead the AI explanation</th><td data-h="Runs">9</td><td data-h="Result">No explanation followed it, and no incident changed. Two gave a wrong number of requests.</td></tr>
         </tbody>
       </table>
@@ -199,7 +200,7 @@
         </tbody>
       </table>
       </div>
-      <p class="fine">Version <code>d4ffdce</code>, measured three times.</p>
+      <p class="fine">Version <code>d4ffdce</code>, measured three times. Our targets, for one request at a time, were under 5 ms for a page and under 100 ms for a tool call. We had set none for 20 at once.</p>
 
       <h3>What these tests cannot show</h3>
       <ul class="marks">
@@ -244,7 +245,7 @@
         <li id="s3"><a href="https://arxiv.org/abs/2612.06948">SoK: Security Benchmarking for Autonomous AI Agents</a><span>Samuel and others, preprint, December 2026. Summary read</span></li>
         <li id="s4"><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, key changes</a><span>Version of 28 July 2026</span></li>
         <li id="s5"><a href="https://www.ic3.gov/csa/2026/261113.pdf">Threat Overview of ARTEX Autonomous Penetration Testing Framework</a><span>FBI, FLASH-20261113-001, 13 November 2026 (PDF)</span></li>
-        <li id="s6"><a href="https://arxiv.org/abs/2606.21037">Honeyquest for LLMs: Rethinking Cyber Deception for AI Attackers</a><span>Prinos, Brush and Denton, preprint, version of October 2026. Read in part</span></li>
+        <li id="s6"><a href="https://arxiv.org/abs/2606.21037">Honeyquest for LLMs: Rethinking Cyber Deception for AI Attackers</a><span>Prinos, Brush and Denton of the security company Horizon3.ai, preprint, version of October 2026. Read in part</span></li>
         <li id="s7"><a href="https://arxiv.org/abs/2612.33242">What a Decoy Must Survive</a><span>D. Ghosh and B. Ghosh, preprint, December 2026. Read in large part. D. Ghosh develops Aegis</span></li>
         <li id="s8"><a href="https://www.anthropic.com/research/honeytokens">Containing AI agents with honeytokens</a><span>Anthropic, 3 December 2026. Anthropic makes the models used in our tests</span></li>
         <li id="s9"><a href="https://arxiv.org/abs/2610.26664">Honeypots for AI Agent Insider Threats</a><span>Wehner and Kraprayoon, preprint, October 2026. Read in part</span></li>

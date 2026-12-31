@@ -51,6 +51,15 @@
   art(); let wide = innerWidth, later; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(later); later = setTimeout(art, 150); });
   if (seal && !calm) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); const from = performance.now(), go = t => { const k = Math.min(1, (t - from) / 900); drawSeal(k); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .6 }).observe(seal);
 
+  // A link straight to a chapter: the page changes height as the fonts arrive, so hold the place until it settles or the reader moves
+  const aim = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (aim) {
+    const hold = new ResizeObserver(() => aim.scrollIntoView({ behavior: "instant" })), stop = () => hold.disconnect();
+    hold.observe(document.body);
+    for (const act of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(act, stop, { once: true, passive: true });
+    addEventListener("load", () => setTimeout(stop, 1000));
+  }
+
   // The chapter list marks the chapter being read
   const chapters = all(".toc a").map(a => [a, $(a.hash)]);
   const reading = () => { let now = null; for (const [a, part] of chapters) if (part.getBoundingClientRect().top < innerHeight * .4) now = a; if (scrollY + innerHeight > document.body.scrollHeight - 4) now = now && chapters.at(-1)[0]; chapters.forEach(([a]) => a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")); };

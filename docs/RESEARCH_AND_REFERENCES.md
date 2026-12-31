@@ -27,7 +27,7 @@ Only checked claims may be used in public material, always with their caveats.
 | Claim | Finding | Source |
 |---|---|---|
 | Attackers use agentic offensive frameworks | Supported. CISA says they do not change attackers' techniques or the vulnerabilities targeted. The alert does not mention decoys or MCP | [CISA](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks) |
-| An agent performed 94 actions against a decoy MCP server | Supported. One session; AWS has moderate confidence it was an autonomous agent | [AWS](https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence) |
+| An agent performed 94 actions against a decoy MCP server | Supported. One session; AWS has moderate confidence it was an autonomous agent. It used a decoy tool within 348 ms of reading the descriptions, and the actions took 12.7 minutes. Separately, in August 2026 someone tried to plant hidden instructions in tool definitions on a decoy server; no agent was seen reading them | [AWS](https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence) |
 | Honeytokens stopped 1,209 of 1,294 sandbox escapes | Supported as a replay of recorded sessions, not live use. No false positives in 459 non-escape sessions. On 2026-12-31 the page text gave "about 93%", and we did not see the exact counts again, so quote the percentage | [Anthropic](https://www.anthropic.com/research/honeytokens) |
 | LLM triage erased 31–44% of attacks | Supported only in simulation. Single-author preprint | [arXiv 2611.33470](https://arxiv.org/abs/2611.33470) |
 | Entity-graph correlation raised recall from 0.62 to 0.81 | Supported only in the same simulation | [arXiv 2611.33470](https://arxiv.org/abs/2611.33470) |
