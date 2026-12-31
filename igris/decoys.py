@@ -56,19 +56,6 @@ def issue_canary(db, secret: str, *, agent_id=None, source=None, **about) -> str
     return value
 
 
-def record_use(db, canaries, actor: str, **about):
-    for canary in canaries:
-        add_event(
-            db, "canary.used", actor, **about,
-            data={
-                "canary_id": canary["id"],
-                "issued_to": canary["agent_id"] or canary["source"],
-                "issued_channel": "mcp" if canary["agent_id"] else "web",
-                "issued_event": canary["event_id"],
-            },
-        )
-
-
 # --- tools ---
 
 

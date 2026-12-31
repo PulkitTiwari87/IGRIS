@@ -1,6 +1,6 @@
 # IGRIS AI: Data Model
 
-**Status:** Approved by founder 2026-12-27. `agents`, `events`, `blocks`, `tools` and `canaries` are built; `incidents` is planned.
+**Status:** Approved by founder 2026-12-27. All tables are built. The `explanation` column is unused until M6.
 **Date:** 2026-12-27
 **Database:** SQLite, one file
 
@@ -117,13 +117,13 @@ Once replaced, the tool is unavailable until its new definition is approved. If 
 | From | To | When |
 |---|---|---|
 | New | `awaiting_decision` | R1, R3, R4 or R6; or R5 when the block was skipped |
-| New | `contained` | R2, or R5 with a block |
+| New | `contained` | R2, R5 with a block, or R3 when an analyst already rejected that definition |
 | `awaiting_decision` | `contained` | Analyst approves the revocation or block, analyst rejects a changed tool, R2 follows R1, or R5 blocks after R4 or R6 |
 | `awaiting_decision` | `dismissed` | Analyst rejects the recommendation, or approves the changed tool |
 
 `contained` and `dismissed` are final. Later activity opens a new incident. "Contained" means IGRIS revoked the token, blocked the tool or temporarily blocked the address. If a block is undone, the incident keeps its status and shows the undo. It does not mean all harm was prevented.
 
-An agent or web address has at most one `awaiting_decision` incident. Further triggers are added to it. Other addresses and agents linked by a canary are found through the incident's events.
+An agent or web address has at most one `awaiting_decision` incident. Further triggers are added to it, once for each rule and pattern. The database itself refuses a second waiting incident and any change to a final status. Requests already under way when a token is revoked or an address is blocked are added to that incident. Other addresses and agents linked by a canary are found through the incident's events.
 
 ## Changes that must be saved together
 

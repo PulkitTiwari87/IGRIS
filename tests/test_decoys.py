@@ -15,11 +15,12 @@ from starlette.routing import Route
 
 from igris import store
 from igris.__main__ import serve
+from igris.blocks import active_block, undo_block
 from igris.canaries import find_canaries
 from igris.decoys import ADMIN, API, CONFIG, issue_canary, register_tools, web_page, web_paths
 from igris.events import add_event
 from igris.guard import NoFreePath
-from igris.tokens import check_token, issue_token
+from igris.tokens import AccessDenied, check_token, issue_token
 from igris.tools import DecisionRefused, decide_tool, definition_hash, sync_tools
 from test_traffic import APP_SECRET, anyio_backend, free_port, raw_request, text, w  # noqa: F401 (fixtures)
 
@@ -127,11 +128,14 @@ async def test_a_canary_in_a_tool_call_is_stopped_and_recorded(w):
             ("invented_tool", {"name": value}),
             (f"tool_{value}", {}),
         ]
-        for name, arguments in attempts:
-            result = await agent.call_tool(name, arguments)
+        for number, (name, arguments) in enumerate(attempts):
+            token = issue_token(w.db, f"user-{number}", timedelta(hours=1))  # each attempt costs an agent its token
+            async with w.agent(token) as user:
+                result = await user.call_tool(name, arguments)
             assert (result.is_error, text(result)) == (True, "Tool unavailable"), name
+            with pytest.raises(AccessDenied):
+                check_token(w.db, token)
         assert w.mcp.calls == []
-        assert check_token(w.db, w.token) == "agent-1"  # M3 only stops and records; revoking comes with M4
         assert not (await agent.call_tool("read_document", {"name": "handbook.txt"})).is_error
     issued = w.events("canary.issued")[0]
     used = w.events("canary.used")
@@ -265,24 +269,27 @@ async def test_logging_in_with_a_canary_looks_like_a_normal_failure(w):
         arrived = len(w.app.requests)
         basic = base64.b64encode(f"admin:{value}".encode()).decode()
         own = {"origin": w.guard_url, "sec-fetch-site": "same-origin"}
-        replies = [
-            await visitor.post("/login", data={"user": "demo", "password": value}),
-            await visitor.post("/login", data={"user": "demo", "password": value}, headers=own),
-            await visitor.post("/login", json={"user": "demo", "password": value}),
-            await visitor.post("/%6Cogin", content="password=" + value.replace("_", "%5F")),
-            await visitor.post(path_of(w, ADMIN), data={"user": "demo", "password": value}),
-            await visitor.get("/", headers={"authorization": f"Bearer {value}"}),
-            await visitor.get("/", headers={"authorization": f"Basic {basic}"}),
-            await visitor.get(f"/?again={value}", headers={"authorization": f"Bearer {value}"}),
+        attempts = [
+            ("POST", "/login", {"data": {"user": "demo", "password": value}}),
+            ("POST", "/login", {"data": {"user": "demo", "password": value}, "headers": own}),
+            ("POST", "/login", {"json": {"user": "demo", "password": value}}),
+            ("POST", "/%6Cogin", {"content": "password=" + value.replace("_", "%5F")}),
+            ("POST", path_of(w, ADMIN), {"data": {"user": "demo", "password": value}}),
+            ("GET", "/", {"headers": {"authorization": f"Bearer {value}"}}),
+            ("GET", "/", {"headers": {"authorization": f"Basic {basic}"}}),
+            ("GET", f"/?again={value}", {"headers": {"authorization": f"Bearer {value}"}}),
         ]
-        for reply in replies:
+        for method, path, options in attempts:
+            reply = await visitor.request(method, path, **options)
             assert (reply.status_code, reply.content) == (normal.status_code, normal.content)
             assert list(reply.headers) == list(normal.headers)
+            assert (await visitor.get("/")).status_code == 403  # each attempt blocks the address
+            assert undo_block(w.db, active_block(w.db, "127.0.0.2"))
         assert len(w.app.requests) == arrived
-        assert (await visitor.get("/")).status_code == 200  # blocking comes with M4
-    assert all(e["data"]["canary_ids"] == ["canary-1"] for e in w.events("web.refused"))
+    refused = [e["data"] for e in w.events("web.refused") if e["data"]["reason"] == "canary found"]
+    assert [data["canary_ids"] for data in refused] == [["canary-1"]] * len(attempts)
     used = w.events("canary.used")
-    assert len(used) == len(replies)
+    assert len(used) == len(attempts)
     assert {(e["source"], e["actor"], e["data"]["issued_to"], e["data"]["issued_channel"]) for e in used} == {
         ("127.0.0.2", "visitor", "127.0.0.2", "web")
     }

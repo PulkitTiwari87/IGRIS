@@ -5,10 +5,7 @@ import json
 
 from igris import store
 from igris.events import add_event
-
-
-class DecisionRefused(Exception):
-    """The definition is unknown, was already decided, or is no longer the current one."""
+from igris.incidents import DecisionRefused, tool_changed, tool_decided
 
 
 def definition_hash(definition: dict) -> str:
@@ -33,12 +30,13 @@ def sync_tools(db, definitions: list[dict]) -> dict[str, dict]:
 def _sync_one(db, name, definition):
     new_hash = definition_hash(definition)
     current = db.execute("SELECT * FROM tools WHERE name = ? AND status = 'approved'", (name,)).fetchone()
+    changed = None
     if current:
         if current["definition_hash"] == new_hash:
             return
         if not current["is_decoy"]:
             db.execute("UPDATE tools SET status = 'replaced' WHERE id = ?", (current["id"],))
-            add_event(
+            changed = add_event(
                 db, "tool.changed", "system", channel="mcp", tool=name,
                 data={"old_hash": current["definition_hash"], "new_hash": new_hash},
             )
@@ -52,6 +50,9 @@ def _sync_one(db, name, definition):
     elif known["status"] == "replaced":
         # The server went back to an old definition. It needs approval again.
         db.execute("UPDATE tools SET status = 'pending', decided_at = NULL WHERE id = ?", (known["id"],))
+    if changed:
+        new = db.execute("SELECT * FROM tools WHERE name = ? AND definition_hash = ?", (name, new_hash)).fetchone()
+        tool_changed(db, name, new["id"], changed, already_rejected=new["status"] == "rejected")
 
 
 def decide_tool(db, chosen_hash: str, *, approve: bool) -> str:
@@ -76,6 +77,7 @@ def decide_tool(db, chosen_hash: str, *, approve: bool) -> str:
             (status, store.timestamp(store.now()), tool["id"]),
         )
         add_event(db, event, "analyst", tool=tool["name"], data={"definition_hash": chosen_hash})
+        tool_decided(db, tool["name"], approve)
     return tool["name"]
 
 

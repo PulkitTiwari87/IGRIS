@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Architecture
 
-**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard and decoys are built (M1 to M3); rules, console and explainer are planned.
+**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard, decoys, rules and policy are built (M1 to M4); the console and explainer are planned.
 **Date:** 2026-12-27
 **Builds on:** [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) and [THREAT_MODEL.md](THREAT_MODEL.md). IDs such as T8 refer to the threat model.
 
@@ -53,7 +53,7 @@ These are modules in one codebase, not separate services.
 
 1. Check the agent's token. Refuse it if unknown, expired or revoked.
 2. Save a `tool.call` event, so that even a refused attempt leaves evidence. **If saving fails, refuse the call.**
-3. Scan the tool name and arguments for canary values. If one is found, save `canary.used` and `tool.refused`, and do not forward the call. Opening an incident and applying policy is planned (M4).
+3. Scan the tool name and arguments for canary values. If one is found, save `canary.used` and `tool.refused`, open an incident, revoke the token, and do not forward the call. A decoy call without a canary opens an incident that only recommends revocation.
 4. Ask the real server for its tools. Decoys wait for this too, so that they behave like real tools.
 5. Check that the tool is a decoy, or is approved and unchanged. If neither, save `tool.refused` and stop.
 6. Otherwise, send it to the decoy or the real server.
@@ -66,7 +66,7 @@ These are modules in one codebase, not separate services.
 2. If the address is blocked or over its rate limit, refuse the request.
 3. Look for canary values in the whole request.
 4. Save a `web.request` event. **If saving fails, refuse the request.** Form bodies are never saved.
-5. If a canary was found, or a login came from another website, do not forward the request. Only a canary in a login form or authorization header counts as used ([ADR-020](DECISIONS/README.md)). Opening an incident and applying policy is planned (M4).
+5. If a canary was found, or a login came from another website, do not forward the request. Only a canary in a login form or authorization header counts as used ([ADR-020](DECISIONS/README.md)); it opens an incident and blocks the address within the limits.
 6. Otherwise, serve the decoy or forward to the test web app.
 7. Save a `web.result` event. **If saving fails, withhold the response.**
 
@@ -95,7 +95,7 @@ To limit storage during floods, repeated refusals from one address are saved as 
 
 R4 to R6 limits are settings and starting guesses, to be adjusted after measurement. R6 follows behaviours listed in the [FBI advisory on ARTEX](https://www.ic3.gov/csa/2026/261113.pdf).
 
-R1 followed by R2 for the same agent updates one incident instead of opening two. R4 or R6 followed by R5 for the same address works the same way.
+R1 followed by R2 for the same agent updates one incident instead of opening two. R4 or R6 followed by R5 for the same address works the same way. Details of counting and grouping: [ADR-021](DECISIONS/README.md).
 
 **Other parties:** the address or agent that *received* a reused canary is shown in the incident. It is never blocked or revoked automatically.
 

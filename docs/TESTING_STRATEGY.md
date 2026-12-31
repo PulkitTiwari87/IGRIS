@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. M1 to M3 tests exist in `tests/`; the rest is planned.
+**Status:** Approved by founder 2026-12-27. M1 to M4 tests exist in `tests/`; the rest is planned.
 **Date:** 2026-12-27
 
 ## Principles
@@ -61,6 +61,10 @@ Built so far, all in `tests/`:
 | T3 | `test_every_bad_token_gets_the_same_answer`, `test_the_agents_token_goes_nowhere` |
 | T4 | `test_changing_one_word_blocks_the_tool_until_it_is_approved_again` |
 | T10, T13 (canaries only), T19, T23 | `test_decoys.py` |
+| T8 | `test_a_decoy_call_only_recommends` |
+| T19, with blocks | `test_no_block_when_another_website_may_be_the_cause` |
+| T20, with incidents | `test_using_a_canary_blocks_the_address_for_a_while`, `test_past_the_cap_a_person_decides`, `test_the_never_block_list_is_respected_even_after_approval` |
+| T21 | `test_addresses_and_agents_sharing_a_canary_are_linked`, `test_a_canary_passed_between_the_sides_is_one_incident_naming_both` |
 | T14, size limits only | `test_agent_limits`, `test_visitor_limits` |
 | T15, T20 | `test_foundation.py` |
 | T16 | `test_no_call_reaches_the_server_when_events_cannot_be_saved`, `test_the_web_app_stops_when_events_cannot_be_saved` |

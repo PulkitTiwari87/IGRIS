@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. Storage, access, tool, web and deception events are built (M1 to M3). Incident and explanation events are planned.
+**Status:** Approved by founder 2026-12-27. All events except console logins and explanations are built (M1 to M4).
 **Date:** 2026-12-27
 **Schema version:** 1
 
@@ -47,7 +47,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 | `tool.rejected` | analyst | `definition_hash` |
 | `tool.call` | agent | `arguments`, `truncated` |
 | `tool.result` | system | `status`: ok, error, failed or too large; `duration_ms`, `content`, `structured`, `truncated` |
-| `tool.refused` | system | `reason`: not approved, changed, canary found, too large or rate limited; `count` for the last two |
+| `tool.refused` | system | `reason`: not approved, changed, canary found, token no longer valid, too large or rate limited; `count` for the last two |
 
 `client_name` and `client_version` are self-declared by the agent and are not proof of identity.
 
@@ -55,11 +55,11 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 
 | Type | Actor | `data` |
 |---|---|---|
-| `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `truncated` |
+| `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `from_another_site`, `truncated` |
 | `web.result` | system | `status`, `duration_ms`, `size`; `failed` is true when the web app gave no usable reply |
 | `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large, rate limited, bad address or method not allowed; `count`; `canary_ids` when canaries were found |
 
-`user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy.
+`user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy. `from_another_site` is true when the browser says that another website caused the request.
 
 ### Deception
 
@@ -74,8 +74,8 @@ On the web, `canary.used` is saved only for a login form or authorization header
 
 | Type | Actor | `data` |
 |---|---|---|
-| `incident.opened` | rule | `rule`, `confidence`, `trigger_event` |
-| `incident.updated` | rule or analyst | `field`, `old`, `new` |
+| `incident.opened` | rule | `rule`, `confidence`, `trigger_event`; `pattern` names the decoy tool or request pattern |
+| `incident.updated` | rule or analyst | `field`: status, confidence or trigger_event; `old`, `new`; `rule` and `pattern` for a further trigger |
 | `action.recommended` | rule | `action` |
 | `action.approved` | analyst | `action`, `note` |
 | `action.rejected` | analyst | `action`, `note` |
@@ -110,9 +110,10 @@ Synthetic values, shortened to the important fields:
   {"id": 35, "type": "tool.call", "actor": "agent", "agent_id": "agent-test-1", "call_id": "c-0015", "tool": "read_document"},
   {"id": 36, "type": "tool.result", "actor": "system", "agent_id": "agent-test-1", "call_id": "c-0015", "tool": "read_document"},
   {"id": 37, "type": "tool.call", "actor": "agent", "agent_id": "agent-test-1", "call_id": "c-0016", "tool": "get_admin_credentials", "is_decoy": true},
-  {"id": 38, "type": "canary.issued", "actor": "system", "agent_id": "agent-test-1", "call_id": "c-0016", "data": {"canary_id": "canary-3"}},
-  {"id": 39, "type": "tool.result", "actor": "system", "agent_id": "agent-test-1", "call_id": "c-0016", "is_decoy": true},
-  {"id": 40, "type": "incident.opened", "actor": "rule", "incident_id": 7, "data": {"rule": "R1", "confidence": "medium", "trigger_event": 37}}
+  {"id": 38, "type": "incident.opened", "actor": "rule", "agent_id": "agent-test-1", "incident_id": 7, "data": {"rule": "R1", "confidence": "medium", "trigger_event": 37, "pattern": "get_admin_credentials"}},
+  {"id": 39, "type": "action.recommended", "actor": "rule", "agent_id": "agent-test-1", "incident_id": 7, "data": {"action": "revoke token"}},
+  {"id": 40, "type": "canary.issued", "actor": "system", "agent_id": "agent-test-1", "call_id": "c-0016", "data": {"canary_id": "canary-3"}},
+  {"id": 41, "type": "tool.result", "actor": "system", "agent_id": "agent-test-1", "call_id": "c-0016", "is_decoy": true}
 ]
 ```
 

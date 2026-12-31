@@ -12,8 +12,9 @@ from datetime import timedelta
 import uvicorn
 
 from igris import store
-from igris.blocks import record_expired_blocks
+from igris.blocks import record_expired_blocks, undo_block
 from igris.guard import NoFreePath, WebGuard
+from igris.incidents import RULES, decide_incident, find_incident, related_incidents, rules_met, timeline
 from igris.limits import Refusals
 from igris.proxy import McpProxy
 from igris.settings import Settings
@@ -52,6 +53,7 @@ async def serve(settings: Settings):
                 log.exception("the event store is unavailable")
             proxy.limiter.forget_idle()
             guard.limiter.forget_idle()
+            guard.patterns.forget_idle()
             if guard.decoys is None:
                 try:
                     await place_decoys(guard)
@@ -111,6 +113,34 @@ def show_tools(db, full: bool):
             print(json.dumps(json.loads(tool["definition"]), indent=2), end="\n\n")
 
 
+def reasons(db, incident_id: int) -> str:
+    return ", then ".join(f"{RULES[rule]} ({rule})" for rule in rules_met(db, incident_id))
+
+
+def show_incidents(db):
+    for i in db.execute("SELECT i.*, t.name FROM incidents i LEFT JOIN tools t ON t.id = i.tool_id ORDER BY i.id"):
+        about = i["agent_id"] or i["source"] or json.dumps(i["name"])
+        print(f"{i['id']:<4} {i['status']:<18} {i['confidence']:<7} {about}  {reasons(db, i['id'])}")
+    now = store.timestamp(store.now())
+    for b in db.execute("SELECT * FROM blocks WHERE undone_at IS NULL AND expires_at > ? ORDER BY id", (now,)):
+        kind = "automatic" if b["automatic"] else "by an analyst"
+        print(f"block {b['id']}: {b['source']} until {b['expires_at']}, {kind}, incident {b['incident_id']}")
+
+
+def show_incident(db, incident_id: int):
+    i = find_incident(db, incident_id)
+    print(f"Incident {i['id']}: {reasons(db, i['id'])}\nStatus: {i['status']}   Confidence: {i['confidence']}")
+    if others := related_incidents(db, incident_id):
+        print("Same canary used in incident " + ", ".join(map(str, others)))
+    for e in timeline(db, incident_id):
+        who = e["agent_id"] or e["source"] or e["actor"]
+        tool = json.dumps(e["tool"]) + " " if e["tool"] else ""
+        label = f"[{e['label']}] " if e["label"] else ""
+        decoy = "[decoy] " if e["is_decoy"] else ""
+        # json.dumps escapes everything that could disturb the terminal. Captured text is long, so it is shortened.
+        print(f"{e['id']:>6} {e['time']} {who:<16} {e['type']:<18} {label}{decoy}{tool}{json.dumps(e['data'])[:300]}")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="igris")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -124,6 +154,16 @@ def main():
     token.add_argument("agent")
     token.add_argument("--hours", type=float, default=8)
     commands.add_parser("revoke", help="revoke an agent's token").add_argument("agent")
+    commands.add_parser("incidents", help="list incidents and active blocks")
+    incident = commands.add_parser("incident", help="show one incident, or decide it")
+    incident.add_argument("id", type=int)
+    choice = incident.add_mutually_exclusive_group()
+    choice.add_argument("--approve", action="store_true", help="revoke the token or block the address for a while")
+    choice.add_argument("--reject", action="store_true", help="dismiss the incident; needs a note")
+    incident.add_argument("--note", default="")
+    unblock = commands.add_parser("unblock", help="end a block now")
+    unblock.add_argument("id", type=int, help="the block's number")
+    unblock.add_argument("--note", default="")
     args = parser.parse_args()
 
     logging.basicConfig(format="%(levelname)s %(message)s")
@@ -139,6 +179,15 @@ def main():
             print(f"{args.command}: {json.dumps(name)}")
         elif args.command == "token":
             print(issue_token(db, args.agent, timedelta(hours=args.hours)))
+        elif args.command == "incidents":
+            show_incidents(db)
+        elif args.command == "incident" and (args.approve or args.reject):
+            decide_incident(db, args.id, approve=args.approve, note=args.note, limits=settings.block_limits)
+            print(find_incident(db, args.id)["status"])
+        elif args.command == "incident":
+            show_incident(db, args.id)
+        elif args.command == "unblock":
+            print("block ended" if undo_block(db, args.id, args.note) else "that block is not active")
         elif args.command == "revoke":
             print("revoked" if revoke_token(db, args.agent, "analyst", "command line") else "was already revoked")
     except (ValueError, DecisionRefused) as error:

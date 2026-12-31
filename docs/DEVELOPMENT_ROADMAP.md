@@ -1,6 +1,6 @@
 # IGRIS AI: Implementation Plan and Roadmap
 
-**Status:** Approved by founder 2026-12-27. M0 is complete. M1 and M2 are complete. M3 is built and awaits founder review.
+**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M3 are complete. M4 is built and awaits founder review.
 **Date:** 2026-12-27
 
 This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
@@ -66,7 +66,7 @@ Throwaway tests, not product code.
 Until M5, tools are approved with a small command-line command.
 
 ### M3: Decoys and canaries
-**Status:** built and tested 2026-12-27, awaiting founder review.
+**Status:** complete, approved 2026-12-31.
 
 **Covers:** FR-7 to FR-11 and FR-31 to FR-34, except console display
 **Done when:**
@@ -75,6 +75,8 @@ Until M5, tools are approved with a small command-line command.
 - **Both:** every credential is different and linked to the agent or address that received it. Anything carrying a canary never reaches a test server.
 
 ### M4: Rules, incidents and response
+**Status:** built and tested 2026-12-31, awaiting founder review.
+
 **Covers:** FR-12 to FR-15, FR-19 to FR-22, FR-35 to FR-40, without screens
 **Done when:**
 - **Internal:** a decoy call only recommends revocation. Canary use revokes the token.

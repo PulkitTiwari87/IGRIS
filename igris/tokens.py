@@ -59,7 +59,7 @@ def check_token(db, token: str | None) -> str:
     raise AccessDenied(reason, agent["id"] if agent else None)
 
 
-def revoke_token(db, agent_id: str, actor: str, reason: str) -> bool:
+def revoke_token(db, agent_id: str, actor: str, reason: str, incident_id: int | None = None) -> bool:
     """Revokes for good. Returns False if the token was already revoked."""
     with store.transaction(db):
         changed = db.execute(
@@ -67,7 +67,7 @@ def revoke_token(db, agent_id: str, actor: str, reason: str) -> bool:
             (store.timestamp(store.now()), agent_id),
         ).rowcount
         if changed:
-            add_event(db, "token.revoked", actor, agent_id=agent_id, data={"reason": reason})
+            add_event(db, "token.revoked", actor, agent_id=agent_id, incident_id=incident_id, data={"reason": reason})
         elif not db.execute("SELECT 1 FROM agents WHERE id = ?", (agent_id,)).fetchone():
             raise ValueError(f"unknown agent {agent_id!r}")
     return bool(changed)

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from igris.blocks import BlockLimits
+from igris.patterns import PatternLimits
 
 
 def load_env(path=".env"):
@@ -35,6 +36,7 @@ class Settings:
     proxy_port: int = 8100
     guard_port: int = 8300
     block_limits: BlockLimits = BlockLimits()
+    pattern_limits: PatternLimits = PatternLimits()
 
     # The web app's login, and its answer to a wrong password, which visitors using a canary must get too.
     login_path: str = "/login"

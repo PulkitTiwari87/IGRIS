@@ -17,8 +17,9 @@ from mcp.types import INTERNAL_ERROR, SERVER_INFO_META_KEY
 
 from igris import store
 from igris.canaries import all_text, find_canaries
-from igris.decoys import issue_canary, record_use, register_tools
+from igris.decoys import issue_canary, register_tools
 from igris.events import add_event
+from igris.incidents import canary_used_by_agent, decoy_called
 from igris.limits import Gone, RateLimiter, Refusals, TooLarge, read_body, replay, respond, respond_and_close
 from igris.settings import Settings
 from igris.tokens import AccessDenied, check_token
@@ -132,16 +133,23 @@ class McpProxy:
         }
         try:
             # First of all, so that even a refused or failed attempt leaves its evidence.
-            add_event(self._db, "tool.call", "agent", **about, data={"arguments": params.arguments or {}})
-            if found := find_canaries(self._db, all_text([params.name, params.arguments])):
+            found = find_canaries(self._db, all_text([params.name, params.arguments]))
+            with store.transaction(self._db):
+                call = add_event(self._db, "tool.call", "agent", **about, data={"arguments": params.arguments or {}})
+                if about["is_decoy"] and not found:
+                    decoy_called(self._db, about["agent_id"], call, params.name)
+            if found:
                 with store.transaction(self._db):
-                    record_use(self._db, found, "agent", **about)
-                    add_event(self._db, "tool.refused", "system", **about, data={"reason": "canary found"})
+                    incident_id = canary_used_by_agent(self._db, trigger=call, canaries=found, **about)
+                    add_event(
+                        self._db, "tool.refused", "system", **about, incident_id=incident_id,
+                        data={"reason": "canary found"},
+                    )
                 return _error("Tool unavailable")
             started = time.monotonic()
-            status, result, content = await self._answer(params, about)
+            status, result, content = await self._answer(params, about, scope["igris.token"])
             if status == "refused":
-                reason = refusal_reason(self._db, params.name)
+                reason = content.get("reason") or refusal_reason(self._db, params.name)
                 add_event(self._db, "tool.refused", "system", **about, data={"reason": reason})
                 return result
             duration = round((time.monotonic() - started) * 1000)
@@ -157,10 +165,12 @@ class McpProxy:
             log.exception("could not complete or record a tool call")
             return _error("Service unavailable")
 
-    async def _answer(self, params, about) -> tuple[str, types.CallToolResult, dict]:
+    async def _answer(self, params, about, token) -> tuple[str, types.CallToolResult, dict]:
         """Returns (status, what the agent gets, what the event gets)."""
         try:
             tools = await self.refresh_tools()  # for decoys too, so that they fail and wait like real tools
+            if self._check(token) is None:  # revoked since the request arrived, perhaps by a parallel call
+                return "refused", _error("Tool unavailable"), {"reason": "token no longer valid"}
             if decoy := self.decoys.get(params.name):
                 return self._answer_as_decoy(decoy, about)
             if params.name not in tools:

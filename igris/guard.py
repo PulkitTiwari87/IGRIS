@@ -14,9 +14,11 @@ import httpx2
 from igris import store
 from igris.blocks import active_block, normalise
 from igris.canaries import find_canaries
-from igris.decoys import ADMIN, issue_canary, record_use, web_page, web_paths
+from igris.decoys import ADMIN, issue_canary, web_page, web_paths
 from igris.events import add_event
+from igris.incidents import canary_used_by_visitor, web_pattern
 from igris.limits import Gone, RateLimiter, Refusals, TooLarge, read_body, respond, respond_and_close
+from igris.patterns import Patterns
 from igris.settings import Settings
 
 log = logging.getLogger("igris")
@@ -49,6 +51,7 @@ class WebGuard:
     def __init__(self, db, settings: Settings, refusals: Refusals):
         self._db, self._settings, self._refusals = db, settings, refusals
         self.limiter = RateLimiter(settings.requests_per_second, settings.burst)
+        self.patterns = Patterns(settings.pattern_limits)
         self._app = httpx2.URL(settings.app_url)
         # The app sees the guard's own address, so that its redirects lead back here. Never the visitor's Host.
         self._host = f"127.0.0.1:{settings.guard_port}".encode()
@@ -99,12 +102,15 @@ class WebGuard:
 
         if active_block(self._db, source):
             return await refuse(403, "Forbidden", "blocked")
+        self.patterns.arrived(source)
         if not self.limiter.allow(source):
             return await refuse(429, "Too many requests", "rate limited")
         if scope["method"] not in METHODS:
+            self.patterns.failed(source)
             return await refuse(405, "Method not allowed", "method not allowed")
         path, query = scope["raw_path"], scope["query_string"]
         if not path.startswith(b"/"):  # such as a full address meant for an open proxy
+            self.patterns.failed(source)
             return await refuse(400, "Bad request", "bad address")
         try:
             body = await read_body(scope, receive, self._settings.max_request, self._settings.timeout)
@@ -113,6 +119,8 @@ class WebGuard:
             return await respond_and_close(receive, send, 413, "Request too large")
         except Gone:
             return await respond_and_close(receive, send, 408, "Request timeout")
+        if active_block(self._db, source):  # since the request began to arrive
+            return await refuse(403, "Forbidden", "blocked")
 
         plain_path = unquote_to_bytes(path).decode("latin-1")
         decoy = (self.decoys or {}).get(plain_path)
@@ -125,19 +133,25 @@ class WebGuard:
             # An encoded canary would not be recognised and hidden when the event is saved.
             return (unquote_to_bytes(raw) if found else raw).decode("latin-1")
 
-        # The body, cookies and authorization header are never saved.
-        add_event(
-            self._db, "web.request", "visitor", **about,
-            data={
-                "method": scope["method"],
-                "path": shown(path),
-                "query": shown(query),
-                "user_agent": shown(b", ".join(agents)),
-                **({"decoy": decoy} if decoy else {}),
-            },
-        )
-        if found or (is_login and self._from_another_site(scope)):
-            return await self._stop(scope, send, about, used, found)
+        another_site = self._from_another_site(scope)
+        self.patterns.visited(source, path, query, decoy)
+        with store.transaction(self._db):
+            # The body, cookies and authorization header are never saved.
+            request = add_event(
+                self._db, "web.request", "visitor", **about,
+                data={
+                    "method": scope["method"],
+                    "path": shown(path),
+                    "query": shown(query),
+                    "user_agent": shown(b", ".join(agents)),
+                    **({"decoy": decoy} if decoy else {}),
+                    # Anyone can send these headers, so they are evidence for a person and never switch a rule off.
+                    **({"from_another_site": True} if another_site else {}),
+                },
+            )
+            self._check_patterns(source, request)
+        if found or (is_login and another_site):
+            return await self._stop(scope, send, about, request, used, found)
         started = time.monotonic()
         failure = {}
         try:
@@ -158,8 +172,17 @@ class WebGuard:
             self._db, "web.result", "system", **about,
             data={"status": status, "duration_ms": duration, "size": len(page), **failure},
         )
+        if 400 <= status < 500:  # not 5xx: a broken web app is not the visitor's doing
+            self.patterns.failed(source)
+            self._check_patterns(source, request)
+        if active_block(self._db, source):  # since the request was forwarded
+            return await refuse(403, "Forbidden", "blocked")
         await send({"type": "http.response.start", "status": status, "headers": headers})
         await send({"type": "http.response.body", "body": page})
+
+    def _check_patterns(self, source, request):
+        for rule, pattern in self.patterns.exceeded(source):
+            web_pattern(self._db, source, request, rule, pattern)
 
     def _canaries(self, scope, path, query, body, is_login):
         """Returns (canaries used to log in, canaries found anywhere)."""
@@ -190,18 +213,23 @@ class WebGuard:
                 return True
         return False
 
-    async def _stop(self, scope, send, about, used, found):
+    async def _stop(self, scope, send, about, request, used, found):
         """Refuses a request with a canary, or a login from another site. Neither reaches the web app."""
         tricked = self._from_another_site(scope) and (used or not found)
         reason = "cross-site login" if tricked else "canary found"
         counts = used and not tricked
+        self.patterns.failed(about["source"])
         with store.transaction(self._db):
+            incident_id = None
             if counts:
-                record_use(self._db, used, "visitor", **about)
+                limits = self._settings.block_limits
+                incident_id = canary_used_by_visitor(self._db, trigger=request, canaries=used, limits=limits, **about)
+            else:
+                self._check_patterns(about["source"], request)
             data = {"reason": reason, "count": 1}
             if found:
                 data["canary_ids"] = [canary["id"] for canary in found]
-            add_event(self._db, "web.refused", "system", **about, data=data)
+            add_event(self._db, "web.refused", "system", **about, incident_id=incident_id, data=data)
         if not counts:
             return await respond(send, 403, "Forbidden")
         status, text = self._settings.login_failed

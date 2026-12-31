@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
-**Last updated:** 2026-12-27
-**Phase:** E, incremental build (M3)
-**Code:** Foundation, MCP proxy, web guard and decoys in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
+**Last updated:** 2026-12-31
+**Phase:** E, incremental build (M4)
+**Code:** Foundation, MCP proxy, web guard, decoys, rules and incidents in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -17,7 +17,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - Milestone M0: both entry points proven
 - Milestone M1: event storage, agent tokens and temporary blocks
 - Milestone M2: MCP proxy, web guard and tool approval
-- Milestone M3: decoy tools, decoy pages and canaries, awaiting founder review
+- Milestone M3: decoy tools, decoy pages and canaries
+- Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions, awaiting founder review
 
 ## Approved by the founder
 
@@ -29,6 +30,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M0 results and ADR-018
 - M1 and its choices
 - M2 and ADR-019
+- M3 and ADR-020
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -38,9 +40,11 @@ Read this first when joining the project. Update it at the end of every mileston
 
 - **M2**, product code: 97 automated tests in total passed, most over real local connections. Breaking 35 protections one at a time was caught 33 times. One miss is a duplicate check; the other is stopping both sides when one stops unexpectedly, which is tested only for a port already in use. An independent review led to a fix: stopping IGRIS could lose the last refusal counts. The real programs were also run together by hand.
 
-- **M3**, product code: 131 automated tests in total pass. Breaking 37 decoy and canary protections one at a time was caught 36 times; the last is a duplicate check. An independent review found that an encoded canary in a web address was saved in readable form; this is fixed.
+- **M3**, product code: 131 automated tests in total passed. Breaking 37 decoy and canary protections one at a time was caught 36 times; the last is a duplicate check. An independent review found that an encoded canary in a web address was saved in readable form; this is fixed.
 
-Rules, incidents, automatic revocation and blocking, the console and explanations remain plans. IGRIS now stops and records the use of a canary, but takes no action against the agent or visitor yet. No real AI agent has met the decoys.
+- **M4**, product code: 164 automated tests in total pass. Breaking 56 rule and response protections one at a time was caught every time, and the 37 from M3 gave the same result as before. An independent review found that a call stopped by a revocation was recorded as a server failure; this is fixed.
+
+The console and explanations remain plans. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
 
@@ -53,6 +57,8 @@ Rules, incidents, automatic revocation and blocking, the console and explanation
 | Decoy lists are visible in the public code | An attacker who studies IGRIS can recognise decoys | Founder decides before a pilot |
 | Decoy pages still answer when the web app is down | Could reveal them during an outage | Accepted for the lab |
 | Many large requests from one address can slow IGRIS | Affects both sides | Stricter limit before a pilot |
+| A canary planted in content can get an agent revoked | A legitimate agent could be interrupted | Accepted in the lab; revisit before a pilot |
+| R4 and R6 counts are lost on restart | A slow attacker could be missed once | Accepted for Stage 1 |
 | Real third-party MCP clients are untested | Some may behave differently | Try one before M7 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
@@ -66,6 +72,6 @@ Rules, incidents, automatic revocation and blocking, the console and explanation
 
 ## Next tasks
 
-1. Founder reviews M3 and ADR-020.
-2. Start M4, rules, incidents and response, once approved.
+1. Founder reviews M4 and ADR-021.
+2. Agree the console's colours, type and main layout, then start M5 once approved.
 3. Start customer interviews.
