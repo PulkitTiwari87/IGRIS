@@ -1,6 +1,6 @@
 # IGRIS AI: Implementation Plan and Roadmap
 
-**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M4 are complete. M5 is built and awaits founder review.
+**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M5 are complete.
 **Date:** 2026-12-27
 
 This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
@@ -85,7 +85,7 @@ Until M5, tools are approved with a small command-line command.
 - Invalid status changes are refused, and two simultaneous decisions result in only one being accepted.
 
 ### M5: Analyst console
-**Status:** built 2026-12-31, awaiting founder review.
+**Status:** complete, accepted by the founder on 2026-12-31.
 
 **Covers:** FR-11, FR-23 to FR-26, FR-42, FR-43
 **Done when:**

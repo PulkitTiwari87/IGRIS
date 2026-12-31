@@ -1,6 +1,6 @@
 # IGRIS AI: Product Brief
 
-**Status:** Stages approved by founder 2026-12-27. Items marked Proposed are still open. Nothing described here is built.
+**Status:** Stages approved by founder 2026-12-27. Items marked Proposed are still open. See the [project status](PROJECT_STATUS.md) for what is built.
 **Date:** 2026-12-27
 
 ## Product in one sentence

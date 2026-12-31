@@ -27,7 +27,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-019 | Check the real server's tools before every call | Accepted |
 | ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Accepted |
 | ADR-021 | How rules count and group activity | Accepted |
-| ADR-022 | How the console is reached and protected | Proposed |
+| ADR-022 | How the console is reached and protected | Accepted |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -208,7 +208,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Risk:** Someone who gets a canary from a web decoy can place it in content that an agent reads. If the agent repeats it in a tool call, its token is revoked. This follows the approved policy and stops the agent safely, but it can be used to disturb legitimate agents.
 
 ## ADR-022: How the console is reached and protected
-**Proposed, 2026-12-31** (made in M5)
+**Accepted, 2026-12-31** (made in M5)
 **Decision:**
 1. The console's address is `http://igris.localhost:8200`, not `http://127.0.0.1:8200`. It still listens on 127.0.0.1 only, and the web guard refuses that name.
 2. The analyst password is hashed with scrypt from the standard library (128 MB for each attempt). It is set with a command that asks for it, never through a file or variable.

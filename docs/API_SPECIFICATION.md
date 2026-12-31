@@ -1,6 +1,6 @@
 # IGRIS AI: API Specification
 
-**Status:** Approved by founder 2026-12-27. The proxy and web guard are built, with decoys and canaries (M2, M3). Automatic revocation and blocking are built (M4). The console is built and awaits founder review (M5). Explanations are planned (M6). The command line can still do the same decisions (`python -m igris --help`).
+**Status:** Approved by founder 2026-12-27. The proxy and web guard are built, with decoys and canaries (M2, M3). Automatic revocation and blocking are built (M4). The console is built (M5). Explanations are planned (M6). The command line can still do the same decisions (`python -m igris --help`).
 **Date:** 2026-12-27
 
 IGRIS has three interfaces on separate local ports. Port numbers are configurable.
@@ -77,7 +77,7 @@ Starting guesses, set in `igris/settings.py`: 50 requests per second for each ag
 
 ## Console
 
-All pages except login and the two static files require an analyst session. The console listens on 127.0.0.1 but answers only to the name `igris.localhost`, which browsers send to the same computer. This differs from the approved `127.0.0.1` address and is proposed in ADR-022. `http://127.0.0.1:8200` redirects there.
+All pages except login and the two static files require an analyst session. The console listens on 127.0.0.1 but answers only to the name `igris.localhost`, which browsers send to the same computer. ADR-022 explains why. `http://127.0.0.1:8200` redirects there.
 
 Every `POST` must carry the console's own `Origin` and a valid anti-forgery token. Login has no session yet, so it relies on `Origin` alone.
 

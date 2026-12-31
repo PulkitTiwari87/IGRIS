@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M5, awaiting founder review)
+**Phase:** E, incremental build (M5 complete)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents and console in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -19,8 +19,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Milestone M2: MCP proxy, web guard and tool approval
 - Milestone M3: decoy tools, decoy pages and canaries
 - Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions
-
-Built, awaiting founder review: milestone M5, the analyst console, with ADR-022.
+- Milestone M5: analyst console
 
 ## Approved by the founder
 
@@ -35,6 +34,7 @@ Built, awaiting founder review: milestone M5, the analyst console, with ADR-022.
 - M3 and ADR-020
 - M4 and ADR-021
 - M5 console design and the use of Jinja2
+- M5 and ADR-022
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -79,6 +79,6 @@ Explanations remain a plan. The console has not been used by a real analyst, wit
 
 ## Next tasks
 
-1. Founder reviews M5 and ADR-022.
-2. Choose the LLM provider, then build M6, the explanation.
+1. Founder chooses the LLM provider and what data may be sent to it.
+2. Build M6, the explanation, once its plan is approved.
 3. Start customer interviews.

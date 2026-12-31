@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Threat Model
 
-**Status:** Approved by founder 2026-12-27. Controls are built up to M5, which awaits founder review; those for the LLM (M6) are planned. Tests that exist are listed in the [testing strategy](TESTING_STRATEGY.md).
+**Status:** Approved by founder 2026-12-27. Controls are built up to M5; those for the LLM (M6) are planned. Tests that exist are listed in the [testing strategy](TESTING_STRATEGY.md).
 **Date:** 2026-12-27
 **Scope:** The Stage 1 lab MVP in [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md). Later stages need their own review.
 
