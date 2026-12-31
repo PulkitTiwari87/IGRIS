@@ -684,6 +684,7 @@ async def test_stopping_saves_the_last_refusals(tmp_path, monkeypatch):
     port = free_port()
     settings = Settings(
         mcp_token=MCP_TOKEN, app_secret=APP_SECRET, mcp_url=f"http://127.0.0.1:{free_port()}/mcp",
+        app_url=f"http://127.0.0.1:{free_port()}",
         proxy_port=port, guard_port=free_port(), console_port=free_port(), database=str(tmp_path / "igris.db"), timeout=0.2,
     )
     monkeypatch.setattr("igris.__main__.UPKEEP_SECONDS", 60)  # so that only stopping can save them

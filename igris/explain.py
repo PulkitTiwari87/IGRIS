@@ -74,7 +74,11 @@ Reply with one JSON object and nothing else:
 earlier; it is not proven to be the cause.
 - Each item in observed and inferred lists the "event" numbers that support it. Use only numbers from the evidence. \
 IGRIS numbers all its events together, so gaps between the numbers are normal and are not missing evidence. Only \
-"events_left_out" counts events of this incident that were not sent.
+"events_left_out" counts events that were not sent.
+- "totals" counts all recorded events of the incident's agent or visitor in that period, by type, including those that \
+were not sent. The period runs until now, so it can include activity after the incident. Take the number of requests or \
+calls from there, never by counting the events you see. One refusal event can stand for several attempts: see its \
+"count". If events were left out, do not say that something is true of every request or call.
 - At most 6 items in each list, each one or two sentences. Do not claim to know who the actor is, or whether it \
 is a human or an AI.
 - Do not recommend an action and do not judge whether the activity was authorised. The analyst decides."""
@@ -146,17 +150,35 @@ def evidence(db, incident_id: int, events: list[dict]) -> tuple[str, set[int]]:
         }
         return {name: value for name, value in about.items() if value not in (None, "", False, {})}
 
+    column = "agent_id" if incident["agent_id"] else "source"
+    totals = _totals(db, column, incident[column], events) if incident[column] else None
+    everything = len(events)
+    if totals:  # the timeline has limits of its own, so its length would be too low
+        everything = sum(totals["events"].values()) + sum(e[column] != incident[column] for e in events)
     content = {
         "incident": {
             "confidence": incident["confidence"], "status": incident["status"],
             "rules": [RULES[rule] for rule in rules_met(db, incident_id)],
         },
-        "events_left_out": len(events) - len(sent),
+        "events_left_out": everything - len(sent),
         "events": [describe(e) for e in sent],
     }
+    if totals:
+        who = {"agent": safe(incident["agent_id"])} if incident["agent_id"] else {"visitor": labels[incident["source"]]}
+        content["totals"] = who | totals
     if incident["tool_id"]:
         content["definition_changes"] = safe(_definition_changes(db, sent))
     return json.dumps(content), {e["id"] for e in sent}
+
+
+def _totals(db, column: str, party: str, events: list[dict]) -> dict:
+    """Everything recorded for this agent or address since its first event in the timeline, without the timeline's limits."""
+    start = min(e["id"] for e in events if e[column] == party)
+    rows = db.execute(
+        f"SELECT type, COUNT(*), MIN(time), MAX(time) FROM events WHERE {column} = ? AND id >= ? GROUP BY type", (party, start)
+    )
+    found = [row for row in rows if row[0] in FIELDS]
+    return {"from": min(r[2] for r in found), "to": max(r[3] for r in found), "events": {r[0]: r[1] for r in found}}
 
 
 def _definition_changes(db, events) -> list[dict]:

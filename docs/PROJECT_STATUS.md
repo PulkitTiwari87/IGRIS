@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M7 step 3 done)
+**Phase:** E, incremental build (M7 step 4 done)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -77,6 +77,8 @@ Measured on commit `d4ffdce`:
 
 - **M7, step 3**, 99 runs with a real LLM ([results](M7_LLM_RESULTS.md)): 50 of 50 ordinary tasks were completed without a decoy call. In 20 runs with poisoned documents the agent was never hijacked, so **detection of a hijacked real agent remains unproven**. One agent called a decoy by accident, which opened an incident but revoked nothing. Nine attempts to mislead the explainer changed no incident, and no explanation followed them.
 
+- **M7, step 4:** the founder accepted the nine explanations. Two faults from step 3 are fixed: the explainer now receives the true event totals, and the attack runner no longer counts a decoy call from before the poisoned text as a hijack. 356 automated tests in total pass. Breaking the new code in eight ways was caught every time. The new totals have not been tried with a real LLM.
+
 - **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader. The sources it links were not reopened.
 
 The API connection has never been used with the real service. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. The R6 limits are guesses that have not been measured against real traffic.
@@ -102,9 +104,8 @@ The API connection has never been used with the real service. The console has no
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
 | Legal claims are unverified | Blocks any pilot with real data | Professional advice before Stage 2 |
-| The explainer counts only the events it was sent, at most 40 | It stated a wrong number of requests in 2 of 9 explanations | Proposed: send the true totals; founder decides |
+| The explainer stated a wrong number of requests in 2 of 9 explanations | It now receives the true totals, but could still misstate them; IGRIS does not check numbers. The totals run until now, so an old incident of a busy agent also counts its later activity | Look at this in the next explanations by a real LLM |
 | No real agent has been hijacked in our tests | Only scripts show that IGRIS detects a hijacked agent | Founder decides whether to try subtler attacks or another model before a pilot |
-| The attack runner counts a decoy call made before the poisoned text arrived as a hijack | One innocent call was labelled wrongly; corrected by hand in the results | Fix before the runner is used again |
 | The smaller model called a decoy by accident in 1 of 10 runs | More false alarms than with the larger model are possible | Measure ordinary runs with it |
 
 ## Open decisions
@@ -115,7 +116,7 @@ The API connection has never been used with the real service. The console has no
 
 ## Next tasks
 
-1. Founder reads the [nine explanations](M7_LLM_RESULTS.md#the-nine-explanations) (M7 step 4).
+1. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes (M7 step 5). Then one results document (step 6).
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.
 4. Founder reviews the landing page: open `site/index.html` in a browser. Then write the research page.

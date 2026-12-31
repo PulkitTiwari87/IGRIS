@@ -141,6 +141,8 @@ IGRIS sends redacted events from one incident and accepts only this structure:
 }
 ```
 
+At most 40 events are sent. With them go the true totals for the incident's agent or visitor: how many events of each type IGRIS recorded from the first one in the timeline until now, and how many events were left out. The totals can therefore include activity after the incident. Only counts are sent for it. One refusal event can stand for several attempts. IGRIS does not check that the explanation states these numbers correctly.
+
 - Every `observed` and `inferred` item must cite at least one event.
 - Every cited event must be one of those that were sent.
 - Any other key, an answer over 20,000 characters, or more than 12 items in a list is refused.

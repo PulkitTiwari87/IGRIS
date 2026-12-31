@@ -237,6 +237,26 @@ async def test_a_large_incident_is_shortened_around_its_triggers(w):
     assert json.loads(content)["events_left_out"] > 0
 
 
+@pytest.mark.parametrize("make, about, kind", [
+    (agent_incident, {"agent_id": "agent-1", "channel": "mcp", "tool": "x"}, "tool.call"),
+    (web_incident, {"channel": "web"}, "web.request"),
+])
+async def test_the_true_totals_are_sent_however_long_the_incident(w, make, about, kind):
+    number = make(w)
+    party = "agent_id" if make is agent_incident else "source"
+    who = incidents(w)[-1][party]
+    actor = "agent" if party == "agent_id" else "visitor"
+    for _ in range(400):  # more than the timeline shows
+        add_event(w.db, kind, actor, **{**about, party: who})
+    add_event(w.db, kind, actor, **{**about, party: "somebody-else"})
+    content, sent = sent_for(w, number)
+    content, mine = json.loads(content), [e for e in w.events() if e[party] == who and e["type"] in FIELDS]
+    assert content["totals"]["events"][kind] == sum(e["type"] == kind for e in mine) >= 400
+    others = sum(e[party] != who for e in timeline(w.db, number) if e["type"] in FIELDS)
+    assert content["events_left_out"] == len(mine) + others - len(sent)
+    assert who not in json.dumps(content["totals"]) if party == "source" else content["totals"]["agent"] == who
+
+
 async def test_every_trigger_is_sent_even_from_the_middle_of_a_long_incident(w):
     number = agent_incident(w)
     for _ in range(100):
