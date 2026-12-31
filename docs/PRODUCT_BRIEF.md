@@ -152,7 +152,7 @@ Every capability in the vision has a stage. A stage starts only when its gate is
 ## Open questions
 
 1. Which team is the first user, and will they pay for investigation or only for alerts?
-2. Which LLM provider is used, and what data may be sent to it?
+2. Which LLM provider is used, and what data may be sent to it? Decided in ADR-023: Claude, with synthetic data only.
 3. Is the core open source?
 
 ## Related documents

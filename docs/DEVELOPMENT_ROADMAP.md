@@ -105,16 +105,18 @@ Until M5, tools are approved with a small command-line command.
 | Left out | Pixel clouds, film and 3D scene, which are kept for the public website |
 
 ### M6: LLM explanation
+**Status:** built and tested with a fake LLM. Two parts are missing, so M6 is not complete: the proof that Claude Code runs without tools, servers and hooks (step 2) is unfinished, and the live trial (step 4) has not been done.
+
 **Covers:** FR-16 to FR-18
-**Before starting:** the founder approves the provider and what data may be sent ([ADR-023](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives), proposed).
+**Decision:** [ADR-023](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives)
 **Done when:**
 - A valid explanation cites real events, for both kinds of incident.
 - Invalid citations are rejected.
 - Injected instructions, including in web paths and browser names, cannot change an incident's status, confidence or response.
 - Everything else works with the LLM switched off.
-- Agent and web traffic continues while an explanation is being written (proposed addition).
+- Agent and web traffic continues while an explanation is being written.
 
-**Proposed plan, awaiting founder approval:**
+**Plan, approved by the founder on 2026-12-31:**
 
 | Part | Proposal |
 |---|---|
@@ -127,7 +129,7 @@ Until M5, tools are approved with a small command-line command.
 | Choosing the explainer | One setting: `off` (default), `claude-code` for our own testing, or `api` for real users |
 | Switched off | No Explain button and no connection to the provider |
 
-**Proposed build order:**
+**Build order:**
 1. Choose the evidence to send, and check answers, using a fake LLM on this computer.
 2. Limits, saved events, and both connections: Claude Code and the API. First prove that Claude Code runs without tools, servers, hooks or project files.
 3. The Explain button and the explanation on the incident page.

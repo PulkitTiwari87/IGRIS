@@ -36,6 +36,7 @@ CREATE INDEX IF NOT EXISTS events_call ON events (call_id);
 CREATE INDEX IF NOT EXISTS events_canary_used ON events (incident_id) WHERE type = 'canary.used';
 CREATE INDEX IF NOT EXISTS events_tool ON events (tool, id)
 WHERE type IN ('tool.discovered', 'tool.approved', 'tool.rejected', 'tool.changed');
+CREATE INDEX IF NOT EXISTS events_explanations ON events (time, incident_id) WHERE type = 'explanation.requested';
 
 CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT, 'events cannot be changed'); END;

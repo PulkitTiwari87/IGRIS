@@ -38,6 +38,7 @@ TYPES = {
     "block.skipped": {"rule"},
     "block.expired": {"system"},
     "block.undone": {"analyst"},
+    "explanation.requested": {"analyst"},
     "explanation.created": {"llm"},
     "explanation.rejected": {"system"},
     "explanation.failed": {"system"},

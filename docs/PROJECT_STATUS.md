@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M5 complete)
-**Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents and console in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
+**Phase:** E, incremental build (M6 built, live trial outstanding)
+**Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -35,6 +35,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M4 and ADR-021
 - M5 console design and the use of Jinja2
 - M5 and ADR-022
+- M6 plan and ADR-023
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -50,7 +51,9 @@ Read this first when joining the project. Update it at the end of every mileston
 
 - **M5**, product code: 224 automated tests in total pass. Breaking 52 console protections one at a time was caught 49 times at first; tests were added for the other three and all are now caught. The real program was also used in one Chromium-based browser: login, live updates, revoking, undoing, a forged request from another address, injected script and phone width.
 
-Explanations remain a plan. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
+- **M6**, product code, not complete: 293 automated tests in total pass, using a fake LLM, a fake provider and a fake Claude Code. Breaking 60 explanation protections one at a time was caught 54 times at first. Tests were added for the other six, which are now caught. One of them guarded a real case: another visitor's address could have been sent to the LLM. It had been removed by mistake as unneeded, and an independent review caught that before release. The page was also used in one Chromium-based browser with a fake LLM.
+
+**No real LLM has explained an incident yet**, and neither real connection has carried evidence. How often it declines, how good its text is, how long it takes and what it costs are unknown. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
 
@@ -59,6 +62,7 @@ Explanations remain a plan. The console has not been used by a real analyst, wit
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
+| Claude Code adds the account's email address and computer details to what it sends | Goes to Anthropic with every test explanation, and could be repeated in one | Founder decides before the live trial; the API connection does not do this |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
 | Decoy lists are visible in the public code | An attacker who studies IGRIS can recognise decoys | Founder decides before a pilot |
 | Decoy pages still answer when the web app is down | Could reveal them during an outage | Accepted for the lab |
@@ -74,11 +78,10 @@ Explanations remain a plan. The console has not been used by a real analyst, wit
 ## Open decisions
 
 1. Who is the first user?
-2. Which LLM provider, and what data may be sent to it? Needed before M6.
-3. Is the core open source? Needed before any public release.
+2. Is the core open source? Needed before any public release.
 
 ## Next tasks
 
-1. Founder reviews ADR-023 and the M6 plan in the roadmap.
-2. Build M6, the explanation, once its plan is approved.
+1. Founder allows the last Claude Code check and the live trial of M6.
+2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.

@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Threat Model
 
-**Status:** Approved by founder 2026-12-27. Controls are built up to M5; those for the LLM (M6) are planned. Tests that exist are listed in the [testing strategy](TESTING_STRATEGY.md).
+**Status:** Approved by founder 2026-12-27. Controls are built up to M6; those for the LLM have been tested only with a fake one. Tests that exist are listed in the [testing strategy](TESTING_STRATEGY.md).
 **Date:** 2026-12-27
 **Scope:** The Stage 1 lab MVP in [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md). Later stages need their own review.
 
@@ -79,7 +79,7 @@ The web side adds one more boundary:
 | T11 | Captured text runs as code in the console | Escape all captured content and use a strict content security policy | A script inside a tool argument is shown as text |
 | T12 | Another web page approves an action or reaches a local port | Bind to localhost, require login, validate Host and Origin, protect against forged requests | A cross-site approval request is refused |
 | T13 | Secrets leak through logs or the LLM | Redact known secret patterns before storage; send the minimum evidence; never send canary values | Planted test secrets appear in neither place |
-| T14 | Floods exhaust storage or LLM budget | Request size and rate limits; one LLM call per incident by default; a hard daily cap | The cap stops LLM calls while detection continues |
+| T14 | Floods exhaust storage or LLM budget | Request size and rate limits; LLM calls only when the analyst asks, with a daily limit and a limit for each incident | The cap stops LLM calls while detection continues |
 | T15 | Evidence is altered through the application | The application can add events but not edit or delete them | No interface can change a stored event |
 | T16 | IGRIS fails and the agent continues unseen | Agent calls stop if an event cannot be recorded | Making the store unavailable blocks tool calls |
 | T17 | A visitor bypasses the guard and reaches the web app directly | The test app accepts only requests carrying the guard's credential | A direct request is refused |

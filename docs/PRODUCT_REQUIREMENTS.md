@@ -66,7 +66,7 @@ All "Must" items for both channels belong to one release. Numbers above FR-28 we
 | FR-14 | Label content received shortly before the trigger as "preceding content", not as the cause | Must |
 | FR-15 | Give each incident a confidence level set by rules | Must |
 | FR-16 | Produce an LLM explanation in which each finding cites event IDs | Must |
-| FR-17 | Reject an explanation that cites an event outside the incident | Must |
+| FR-17 | Reject an explanation that cites an event outside the evidence sent for the incident | Must |
 | FR-18 | Separate observed facts, inferences and unknowns in the explanation | Must |
 
 | FR-35 | Detect request bursts, step-by-step record lookups and repeated failed requests | Must |
@@ -126,7 +126,7 @@ Numbers are starting targets, to be adjusted after measurement.
 | NFR-3 | Speed | IGRIS adds less than 100 ms to a typical tool call in the lab (95th percentile) |
 | NFR-4 | Speed | An incident appears within 5 seconds of its trigger |
 | NFR-5 | Hardware | Runs on Windows 11 with 16 GB of memory and no GPU |
-| NFR-6 | Cost | LLM use has a configurable daily cap, and one explanation per incident by default |
+| NFR-6 | Cost | LLM use has a configurable daily cap, and a limit for each incident. Nothing is sent until the analyst asks |
 | NFR-7 | Setup | A new developer can run the demo from the README in 15 minutes |
 | NFR-8 | Privacy | Known secret patterns are redacted before storage and before LLM use |
 | NFR-9 | Maintainability | Every threat in the threat model has at least one automated test |

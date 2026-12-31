@@ -93,6 +93,7 @@ _SENTENCES = {
     "block.skipped": "Address not blocked: {reason}",
     "block.expired": "Block ended by itself",
     "block.undone": "An analyst ended the block",
+    "explanation.requested": "An analyst asked the LLM for an explanation",
     "explanation.created": "Explanation written by {model}",
     "explanation.rejected": "Explanation discarded: {reason}",
     "explanation.failed": "No explanation: {reason}",

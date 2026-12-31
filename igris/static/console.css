@@ -61,6 +61,8 @@ th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); p
 td { padding: 9px 20px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 td.mono, td.who { padding-top: 11px; white-space: nowrap; }
 tr:last-child td { border: 0; }
+tr:target td { background: var(--raised); outline: 1px solid var(--ice); outline-offset: -1px; }
+.review ul { padding-left: 18px; display: grid; gap: 6px; }
 tr.trigger td { background: var(--raised); }
 
 .incident { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }

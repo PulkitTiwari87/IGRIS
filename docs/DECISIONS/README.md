@@ -28,7 +28,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Accepted |
 | ADR-021 | How rules count and group activity | Accepted |
 | ADR-022 | How the console is reached and protected | Accepted |
-| ADR-023 | The LLM provider, and what it receives | Proposed |
+| ADR-023 | The LLM provider, and what it receives | Accepted |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -221,7 +221,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Cost:** A browser that does not know `.localhost` names cannot open the console; only the Chromium-based browser in the Claude app has been tried. A restart logs the analyst out. Another program on the same computer can use up the login attempts.
 
 ## ADR-023: The LLM provider and what it receives
-**Proposed, 2026-12-31** (for M6)
+**Accepted, 2026-12-31** (for M6)
 **Decision:**
 1. Use Anthropic's Claude API with the model `claude-opus-5-6`, through the official Python package. All code that knows the provider stays in one file.
 2. Until Stage 2, send only synthetic lab data.
@@ -235,9 +235,23 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Rules for the Claude Code option:**
 - It runs with no tools, no MCP servers, no hooks, no `CLAUDE.md` and no saved session. A test must prove this before it is used (SR-17).
 - It starts in an empty folder and without IGRIS's secrets in its environment. Evidence goes in through standard input, never on the command line.
-- `--bare` cannot be used, because [it ignores the existing login](https://code.claude.com/docs/en/headless). `--safe-mode`, `--tools ""` and `--strict-mcp-config` are the candidates. Only their help text has been read.
+- `--bare` cannot be used, because [it ignores the existing login](https://code.claude.com/docs/en/headless). IGRIS uses `--safe-mode`, `--tools ""` and `--strict-mcp-config`. What has been checked is listed below.
 - On a personal plan, [Anthropic may train on the data and keep it for 5 years](https://code.claude.com/docs/en/data-usage) if the account's model-improvement setting is on; with it off, data is kept for 30 days. The founder checks this setting first.
 - Anthropic says that [developers building products should use an API key](https://code.claude.com/docs/en/legal-and-compliance), and that a product may not send its users' requests through a personal plan. The page does not say whether a developer's own local tests are covered. This is **unverified**.
+
+**First check of Claude Code, 2026-12-31** (version 2.1.269, one run with a harmless question and no incident evidence):
+
+| Question | Seen |
+|---|---|
+| Were MCP servers, skills or commands loaded? | No, although a test server was planted in the folder |
+| Did a planted project hook or `CLAUDE.md` take effect? | No |
+| Were tools available? | One, `StructuredOutput`, which the option `--json-schema` adds. IGRIS therefore does not use that option |
+| Did IGRIS control everything that was sent? | **No.** Claude Code added the account's email address, the folder path and details of the computer |
+| Was only the chosen model used? | **No.** A small request also went to a Haiku model. IGRIS now sets the documented switch for this, which is untested |
+
+Not yet checked: that the tool list is empty with the final options, that hooks from the user's own settings and plugins stay off, and what is written to disk. The [documentation](https://code.claude.com/docs/en/cli-reference) says that `--no-session-persistence` still leaves some session files. **No incident evidence has been sent through Claude Code.**
+
+IGRIS also checks the start-up report of every run. If it shows any tool, server, skill or command, the answer is discarded. The evidence has already been sent by then, so this protects the answer, not the data.
 
 **What this changes in approved documents:**
 
@@ -319,5 +333,4 @@ Traffic waits while a console page is made. With 500,000 saved events the main s
 ## Still to decide
 
 - First user, to be tested with interviews
-- LLM provider, and what data may be sent to it (ADR-023, proposed)
 - Open-source or closed core

@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. All events except explanations are built (M1 to M5).
+**Status:** Approved by founder 2026-12-27. All events are built (M1 to M6).
 **Date:** 2026-12-27
 **Schema version:** 1
 
@@ -88,9 +88,10 @@ On the web, `canary.used` is saved only for a login form or authorization header
 
 | Type | Actor | `data` |
 |---|---|---|
+| `explanation.requested` | analyst | `explainer`: api or claude-code; `events_sent`. Saved before anything is sent, and counted by the limits |
 | `explanation.created` | llm | `model`, `cited_events` |
-| `explanation.rejected` | system | `reason` |
-| `explanation.failed` | system | `reason`: unavailable, timed out or limit reached |
+| `explanation.rejected` | system | `reason`: wrong format, incomplete, cited an event that was not sent, or Claude Code did not start without tools |
+| `explanation.failed` | system | `reason`: unavailable, timed out, declined, API key refused or limit reached |
 
 ## Rules for events
 

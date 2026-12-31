@@ -1,6 +1,6 @@
 # IGRIS AI: Data Model
 
-**Status:** Approved by founder 2026-12-27. All tables are built. The `explanation` column is unused until M6.
+**Status:** Approved by founder 2026-12-27. All tables are built.
 **Date:** 2026-12-27
 **Database:** SQLite, one file
 
@@ -96,7 +96,7 @@ Indexes: `(agent_id, id)`, `(source, id)`, `(incident_id, id)` and `(call_id)`. 
 | `trigger_event_id` | integer | |
 | `opened_at` | text | UTC |
 | `decided_at` | text, optional | UTC |
-| `explanation` | text, optional | Latest valid explanation, as JSON |
+| `explanation` | text, optional | Latest valid explanation, as JSON, with its model, time and the newest event it knew about |
 
 ### `console_password`
 

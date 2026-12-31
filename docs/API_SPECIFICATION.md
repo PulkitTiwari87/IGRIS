@@ -105,7 +105,7 @@ A session lasts 8 hours at most. It ends earlier on logout, when the password ch
 | `POST /logout` | none | Ends the session |
 | `POST /incidents/<id>/approve` | `note` (optional) | Revokes the agent's token, or blocks the web address for 15 minutes |
 | `POST /incidents/<id>/reject` | `note` (required) | Dismisses the incident |
-| `POST /incidents/<id>/explain` | none | Planned for M6: requests another explanation, within limits |
+| `POST /incidents/<id>/explain` | none | Sends the evidence to the LLM and saves its explanation, within limits. The reply waits for the answer |
 | `POST /tools/<id>/approve` | `definition_hash` | Approves exactly the definition shown |
 | `POST /tools/<id>/reject` | `definition_hash` | Keeps the tool blocked |
 | `POST /agents` | `id`, `expires_in_hours` | Creates an agent and shows its token once |
@@ -125,6 +125,7 @@ Approve and reject on an incident apply to agent and web incidents. Tool-change 
 | 409 | Already decided, or the tool definition changed since it was displayed |
 | 413 | Form larger than 16 KB |
 | 429 | More than five login attempts at once, or one every 12 seconds after that |
+| 502 | No explanation; the page says why, and the incident is unchanged |
 | 503 | The event store is unavailable, so nothing was changed |
 
 ## LLM explanation format
@@ -141,7 +142,8 @@ IGRIS sends redacted events from one incident and accepts only this structure:
 ```
 
 - Every `observed` and `inferred` item must cite at least one event.
-- Every cited event must belong to the incident.
+- Every cited event must be one of those that were sent.
+- Any other key, an answer over 20,000 characters, or more than 12 items in a list is refused.
 - Confidence, status and actions are not accepted from the LLM.
 - Text is displayed as plain text and labelled as AI-generated.
 

@@ -42,6 +42,13 @@ class Settings:
     block_limits: BlockLimits = BlockLimits()
     pattern_limits: PatternLimits = PatternLimits()
 
+    explainer: str = "off"  # or "api", or "claude-code" for our own testing
+    llm_key: str = field(default="", repr=False)
+    llm_url: str = "https://api.anthropic.com"
+    explanations_per_day: int = 20
+    explanations_per_incident: int = 3
+    explain_timeout: float = 60
+
     # The web app's login, and its answer to a wrong password, which visitors using a canary must get too.
     login_path: str = "/login"
     login_failed: tuple[int, str] = (401, "Wrong user name or password")
@@ -62,6 +69,10 @@ class Settings:
             raise ValueError("the web app address must not contain a path")
         if not self.login_path.startswith("/"):
             raise ValueError("the login path must start with /")
+        if self.explainer not in ("off", "api", "claude-code"):
+            raise ValueError("IGRIS_EXPLAINER must be off, api or claude-code")
+        if self.explainer == "api" and not self.llm_key:
+            raise ValueError("set IGRIS_LLM_KEY to use the api explainer (see .env.example)")
 
     @classmethod
     def from_env(cls):
@@ -77,6 +88,10 @@ class Settings:
             guard_port=int(get("IGRIS_GUARD_PORT", cls.guard_port)),
             console_port=int(get("IGRIS_CONSOLE_PORT", cls.console_port)),
             login_path=get("IGRIS_LOGIN_PATH", cls.login_path),
+            explainer=get("IGRIS_EXPLAINER", cls.explainer),
+            llm_key=get("IGRIS_LLM_KEY", ""),
+            explanations_per_day=int(get("IGRIS_EXPLANATIONS_PER_DAY", cls.explanations_per_day)),
+            explanations_per_incident=int(get("IGRIS_EXPLANATIONS_PER_INCIDENT", cls.explanations_per_incident)),
             block_limits=BlockLimits(
                 never_block=frozenset(a.strip() for a in get("IGRIS_NEVER_BLOCK", "").split(",") if a.strip())
             ),

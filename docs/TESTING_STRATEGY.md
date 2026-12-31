@@ -65,7 +65,8 @@ Built so far, all in `tests/`:
 | T19, with blocks | `test_no_block_when_another_website_may_be_the_cause` |
 | T20, with incidents | `test_using_a_canary_blocks_the_address_for_a_while`, `test_past_the_cap_a_person_decides`, `test_the_never_block_list_is_respected_even_after_approval` |
 | T21 | `test_addresses_and_agents_sharing_a_canary_are_linked`, `test_a_canary_passed_between_the_sides_is_one_incident_naming_both` |
-| T14, size limits only | `test_agent_limits`, `test_visitor_limits` |
+| T14 | `test_agent_limits`, `test_visitor_limits`, `test_limits_count_failures_and_survive_a_restart` |
+| T6, T7, T13 (LLM requests) | `test_explain.py` |
 | T15, T20 | `test_foundation.py` |
 | T16 | `test_no_call_reaches_the_server_when_events_cannot_be_saved`, `test_the_web_app_stops_when_events_cannot_be_saved` |
 | T18 | `test_visitors_cannot_claim_an_address_or_the_guards_secret`, `test_a_blocked_address_is_refused_until_the_block_ends` |
@@ -92,7 +93,7 @@ Built so far, all in `tests/`:
 
 ### Benign runs
 - At least 50 runs over at least 10 different ordinary tasks, using a real LLM agent.
-- Proposed (ADR-023): the agent is Claude Code, with its own tools off and only the IGRIS proxy connected. Start with about five runs to see how much of the plan's allowance they use.
+- The agent (ADR-023) is Claude Code, with its own tools off and only the IGRIS proxy connected. Start with about five runs to see how much of the plan's allowance they use.
 - Include some tasks near the decoys' subject, such as legitimate configuration work, because these are most likely to cause accidental calls.
 - Report runs that called a decoy, runs that used a canary, and task completion with and without decoys.
 

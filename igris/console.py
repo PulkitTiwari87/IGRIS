@@ -7,6 +7,7 @@ before any page or action runs.
 import asyncio
 import hashlib
 import hmac
+import inspect
 import json
 import logging
 import re
@@ -25,6 +26,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from igris import store, wording
 from igris.blocks import undo_block
 from igris.events import add_event
+from igris.explain import Explainer, NoExplanation, newest
 from igris.incidents import RULES, DecisionRefused, decide_incident, find_incident, related_incidents, rules_met, timeline
 from igris.limits import Gone, RateLimiter, TooLarge, read_body
 from igris.settings import CONSOLE_HOST, Settings
@@ -111,6 +113,7 @@ class Console:
         self._db, self._settings = db, settings
         self._host = f"{CONSOLE_HOST}:{settings.console_port}"
         self._origin = f"http://{self._host}"
+        self.explainer = Explainer(db, settings)
         self._sessions: dict[str, Session] = {}
         self._logins = RateLimiter(LOGINS_PER_MINUTE / 60, LOGINS_PER_MINUTE)
         self._hashing = asyncio.Lock()  # one at a time: each needs 128 MB
@@ -133,6 +136,7 @@ class Console:
             ("GET", f"/incidents/{number}", self._incident),
             ("GET", f"/incidents/{number}/export", self._export),
             ("POST", f"/incidents/{number}/(approve|reject)", self._decide_incident),
+            ("POST", f"/incidents/{number}/explain", self._explain),
             ("GET", "/tools", self._tools),
             ("POST", f"/tools/{number}/(approve|reject)", self._decide_tool),
             ("GET", "/agents", self._agents),
@@ -199,7 +203,8 @@ class Console:
                 raise Problem(403, "You are logged out.")
         for allowed, pattern, handler in self._routes:
             if allowed == method and (match := pattern.fullmatch(path)):
-                return handler(request, *match.groups(), **({"form": form} if method == "POST" else {}))
+                answer = handler(request, *match.groups(), **({"form": form} if method == "POST" else {}))
+                return await answer if inspect.isawaitable(answer) else answer
         raise Problem(404, "There is no such page.")
 
     def _session(self, request) -> Session | None:
@@ -352,6 +357,8 @@ class Console:
         return self._page(
             request, "incident", incident=incident, events=events, steps=steps, left_out=left_out,
             rules=rules_met(self._db, incident["id"]), related=related_incidents(self._db, incident["id"]),
+            explanation=json.loads(incident["explanation"]) if incident["explanation"] else None, newest=newest(events),
+            can_explain=self.explainer.ask is not None,
             token=self._token_state(agent) if agent else "", minutes=self._settings.block_limits.minutes,
             patterns=[e["data"]["pattern"] for e in events if "R6" == e["data"].get("rule") and "pattern" in e["data"]],
         )
@@ -415,6 +422,14 @@ class Console:
             raise Problem(400, "Write a short note to reject, so that others know why. Nothing was changed.")
         decide_incident(self._db, int(number), approve=approve, note=note, limits=self._settings.block_limits)
         return RedirectResponse(f"/incidents/{int(number)}", 303)
+
+    async def _explain(self, request, number, form) -> Response:
+        self._find("incidents", number)
+        try:
+            await self.explainer.explain(int(number))
+        except NoExplanation as reason:
+            raise Problem(502, f"No explanation: {reason}. The incident was not changed.") from None
+        return RedirectResponse(f"/incidents/{int(number)}#explanation", 303)
 
     def _decide_tool(self, request, number, choice, form) -> Response:
         # The hash names exactly the definition that was on the screen.

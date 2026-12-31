@@ -20,10 +20,43 @@
 <form method="post" action="/blocks/{{ block_id }}/undo">{{ token_field() }}<button class="btn">Undo block</button></form>
 {% endmacro %}
 
+{% macro cited(items) %}
+<ul>
+{% for item in items %}
+<li>{{ item.text|visible }} <span class="muted">{% for n in item.events %}<a href="#event-{{ n }}">Event {{ n }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span></li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro explain() %}
+<section class="panel" id="explanation" aria-labelledby="explained">
+  <div class="top"><h2 id="explained">Explanation</h2>{% if explanation %}<span class="tag">Written by AI. May be wrong.</span>{% endif %}</div>
+  <div class="review">
+    {% if explanation %}
+    {% if newest > explanation.newest_event %}<p class="suspect">There is newer evidence than this explanation knew about.</p>{% endif %}
+    <p>{{ explanation.summary|visible }}</p>
+    <h3>What the events show</h3>
+    {{ cited(explanation.observed) }}
+    {% if explanation.inferred %}<h3>What this may mean</h3>
+    {{ cited(explanation.inferred) }}{% endif %}
+    {% if explanation.unknown %}<h3>What is not known</h3>
+    <ul>{% for line in explanation.unknown %}<li>{{ line|visible }}</li>{% endfor %}</ul>{% endif %}
+    <p class="muted">{{ explanation.model|visible }}, {{ explanation.written_at|clock }} UTC. IGRIS checked that the cited events exist, not that the text is right.</p>
+    {% endif %}
+    {% if can_explain %}
+    <form method="post" class="row" action="/incidents/{{ incident.id }}/explain">
+      {{ token_field() }}<button class="btn">{{ "Explain again" if explanation else "Explain" }}</button>
+      <span class="muted">Sends this incident's evidence to the LLM. Takes up to a minute.</span>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endmacro %}
+
 {% macro rows() %}
 {% for e in events %}
 {% set kind, name = wording.who(e) %}
-<tr{% if e.label is defined and e.label == "trigger" %} class="trigger"{% endif %}>
+<tr id="event-{{ e.id }}"{% if e.label is defined and e.label == "trigger" %} class="trigger"{% endif %}>
   <td class="mono"><time datetime="{{ e.time }}">{{ e.time|clock }}</time></td>
   <td class="who {{ kind }}">{{ name }}</td>
   <td>{{ wording.sentence(e) }}{% if wording.tag(e) %} <span class="tag suspect">{{ wording.tag(e) }}</span>{% endif %}</td>
@@ -225,6 +258,7 @@
       {% endfor %}
       </ol>
     </section>
+    {% if explanation or can_explain %}{{ explain() }}{% endif %}
     <details class="panel">
       <summary class="top">All {{ events|length }} events around this incident</summary>
       <div class="scroll"><table>
