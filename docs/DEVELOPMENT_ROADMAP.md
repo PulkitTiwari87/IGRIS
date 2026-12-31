@@ -1,6 +1,6 @@
 # IGRIS AI: Implementation Plan and Roadmap
 
-**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M3 are complete. M4 is built and awaits founder review.
+**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M4 are complete. The M5 design is being agreed with the founder.
 **Date:** 2026-12-27
 
 This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
@@ -75,7 +75,7 @@ Until M5, tools are approved with a small command-line command.
 - **Both:** every credential is different and linked to the agent or address that received it. Anything carrying a canary never reaches a test server.
 
 ### M4: Rules, incidents and response
-**Status:** built and tested 2026-12-31, awaiting founder review.
+**Status:** complete, approved 2026-12-31.
 
 **Covers:** FR-12 to FR-15, FR-19 to FR-22, FR-35 to FR-40, without screens
 **Done when:**
@@ -92,6 +92,22 @@ Until M5, tools are approved with a small command-line command.
 - The console follows the agreed design.
 - Script content in a tool argument or web path appears as plain text.
 - Cross-site approval requests are refused.
+
+**Proposed design, awaiting founder approval:** [clickable mockup](design/console-mockup.html) with invented data.
+
+| Part | Proposal |
+|---|---|
+| Colours | Near-black panels on deep blue. Light blue for the organisation's agents and tools, white for web visitors, amber only for decoys and suspicious activity |
+| Type | Fonts already on the computer: Segoe UI for reading, Cascadia Mono for names, times and captured text. Nothing to download |
+| Main screen | Decisions first, then automatic responses, with recent events beside them |
+| Incident | Numbered steps on the left, one decision on the right that says what it will do |
+| Left out | Pixel clouds, film and 3D scene, which are kept for the public website |
+
+**Proposed build order:**
+1. Password, login, session and protection against forged requests, on its own port.
+2. Overview and incident pages, with approve, reject and undo.
+3. Tools page with exact differences and visible hidden characters, then agents and blocks.
+4. Event refresh and incident export, only if the first three are finished.
 
 ### M6: LLM explanation
 **Covers:** FR-16 to FR-18

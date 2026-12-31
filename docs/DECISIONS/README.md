@@ -26,7 +26,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-018 | Build on the official MCP SDK, in one process | Accepted |
 | ADR-019 | Check the real server's tools before every call | Accepted |
 | ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Accepted |
-| ADR-021 | How rules count and group activity | Proposed |
+| ADR-021 | How rules count and group activity | Accepted |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -193,7 +193,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Risk:** The code is in a public repository, so anyone can read the lists of possible decoys and the shape of canary values. The secret hides only which ones an installation uses, and with 5 to 8 options for each decoy, two installations can share some. Private lists or a private repository would be needed before a pilot.
 
 ## ADR-021: How rules count and group activity
-**Proposed, 2026-12-31** (made in M4; awaiting founder review)
+**Accepted, 2026-12-31** (made in M4)
 **Decision:**
 1. Counts for R4 and R6 are kept in memory. Starting limits for one address: 300 requests in 10 seconds, 20 steps between neighbouring record numbers in 60 seconds, or 30 failed requests in 60 seconds. Only 4xx replies and refusals count as failures.
 2. The incident belongs to whoever **used** a canary and names whoever received it. The receiver's own incident, if any, stays separate and is shown as related if the same canary was used there too.

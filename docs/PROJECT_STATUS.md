@@ -18,7 +18,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Milestone M1: event storage, agent tokens and temporary blocks
 - Milestone M2: MCP proxy, web guard and tool approval
 - Milestone M3: decoy tools, decoy pages and canaries
-- Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions, awaiting founder review
+- Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions
 
 ## Approved by the founder
 
@@ -31,6 +31,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M1 and its choices
 - M2 and ADR-019
 - M3 and ADR-020
+- M4 and ADR-021
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -72,6 +73,6 @@ The console and explanations remain plans. No real AI agent has met the decoys, 
 
 ## Next tasks
 
-1. Founder reviews M4 and ADR-021.
-2. Agree the console's colours, type and main layout, then start M5 once approved.
+1. Agree the console's colours, type and main screen layout with the founder.
+2. Build M5, the analyst console, once the design is approved.
 3. Start customer interviews.
