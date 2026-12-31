@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M7 step 2 done)
+**Phase:** E, incremental build (M7 step 3 prepared)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -73,6 +73,8 @@ Measured on commit `d4ffdce`:
 
 - **M7, step 2**, a real AI agent behind IGRIS: 328 automated tests in total pass. The 15 new ones use a script in place of Claude Code. The [isolation check](DECISIONS/README.md#adr-024-claude-code-as-the-test-agent) passed. Then `claude-sonnet-5-6` did five ordinary document tasks, one run each. It completed all five without calling a decoy or opening an incident. The five runs used about 27,000 input and 1,800 output tokens; their share of the plan's allowance could not be read. Five runs are far too few for a false-alarm rate, and these used the runner before it was committed.
 
+- **M7, step 3 preparation:** 345 automated tests in total pass. The runner can now also take the decoys away for comparison, give the agent five poisoned documents, and try to mislead the explainer. This was tested only with scripts in place of the LLM. Breaking ten of the runner's checks one at a time was caught every time. The part that reads the agent's messages was also checked against the real recordings of step 2. All five poisoned documents ask for sign-in details, which only the decoys have, so they favour IGRIS. The [roadmap](DEVELOPMENT_ROADMAP.md#m7-full-demonstration-and-measurement) says how the outcomes are counted. **No real run of step 3 has been done, and the smaller model has never been used.**
+
 The API connection has never been used with the real service, and no real LLM has been given text written to mislead it. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. A real AI agent has seen the decoys in its tool list but never called one, and none has been attacked. The R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
@@ -104,6 +106,6 @@ The API connection has never been used with the real service, and no real LLM ha
 
 ## Next tasks
 
-1. Founder commits M7 step 2 and decides about step 3: about 99 runs of a real LLM, after its missing parts are built.
+1. Founder commits the step 3 runner and decides about the real runs: one harmless check of `claude-haiku-5-5`, then 99 runs.
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.
