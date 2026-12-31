@@ -229,6 +229,15 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 4. Never send tokens, keys, passwords, notes written by the analyst, or anything from another incident except how a used canary was given out.
 5. An explanation starts only when the analyst asks.
 6. If the model declines because of its own safety filter, the provider may try another Claude model once. If that fails too, the console says so.
+7. One setting selects the explainer: `off` (the default), `claude-code` or `api`. Claude Code uses the login already on the founder's computer and is only for our own testing. Real users would use `api` with their own key. Automated tests use a fake LLM.
+8. Whichever is selected, IGRIS builds the same evidence and applies its own checks to the answer.
+
+**Rules for the Claude Code option:**
+- It runs with no tools, no MCP servers, no hooks, no `CLAUDE.md` and no saved session. A test must prove this before it is used (SR-17).
+- It starts in an empty folder and without IGRIS's secrets in its environment. Evidence goes in through standard input, never on the command line.
+- `--bare` cannot be used, because [it ignores the existing login](https://code.claude.com/docs/en/headless). `--safe-mode`, `--tools ""` and `--strict-mcp-config` are the candidates. Only their help text has been read.
+- On a personal plan, [Anthropic may train on the data and keep it for 5 years](https://code.claude.com/docs/en/data-usage) if the account's model-improvement setting is on; with it off, data is kept for 30 days. The founder checks this setting first.
+- Anthropic says that [developers building products should use an API key](https://code.claude.com/docs/en/legal-and-compliance), and that a product may not send its users' requests through a personal plan. The page does not say whether a developer's own local tests are covered. This is **unverified**.
 
 **What this changes in approved documents:**
 
@@ -254,7 +263,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Why:** Claude Sonnet 5.6 and GPT-6.2 Sol cost the same, and the two companies handle data similarly. Claude documents a safety refusal as a clear, separate result and can retry on another model, which matters because our evidence describes attacks. OpenAI may offer the same; we read only its help page. We chose the stronger Opus model because it costs little at 20 requests a day. No provider's explanations have been compared on our incidents, so the live trial in M6 has to confirm this choice.
 **Alternatives:** The other rows above. For the connection, one direct HTTPS request with `httpx2`, which is already installed, would add no packages. We prefer the official package because it keeps up with changes in the API and separates its error types for us, at the price of four more packages to trust.
 **Bias to know about:** this comparison was written by Claude, which is made by Anthropic. The founder should weigh it accordingly.
-**Cost:** With Opus, roughly $0.05 to $0.10 for each explanation. This is an estimate from the size of the demonstration's incidents, not a measurement. A retry on another model adds to it. The package adds four dependencies: `anthropic`, `docstring-parser`, `jiter` and `sniffio`. The founder needs a paid API account and should set a spending limit there.
+**Cost:** With Opus, roughly $0.05 to $0.10 for each explanation. This is an estimate from the size of the demonstration's incidents, not a measurement. A retry on another model adds to it. The package adds four dependencies: `anthropic`, `docstring-parser`, `jiter` and `sniffio`. Claude Code testing uses the founder's plan allowance instead; how much is not known. It is also a second connection to build and test, and success with it does not prove that the API connection works. A few real API calls are therefore needed before release, from a paid API account with a spending limit.
 **Risk:** Redaction misses some secrets, so real data must wait for Stage 2 and a new decision. Checked citations prove that events exist, not that the text is right.
 
 ## M2 measurements

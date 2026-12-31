@@ -122,7 +122,7 @@ Approved 2026-12-27. Packages were confirmed in [M0](DECISIONS/README.md#m0-resu
 | Web guard and console server | Starlette with Uvicorn, and `httpx2` for forwarding | Small, and already installed by the MCP SDK |
 | Database | SQLite, through the standard library | No server to run; enough for one lab process |
 | Frontend | Server-rendered HTML (Jinja2), plain CSS and a little JavaScript | Enough for the Aegis-style dark design, without a separate frontend build |
-| LLM | Hosted API | No GPU required; provider still to be chosen, before M6 |
+| LLM | Hosted API | No GPU required; Claude is proposed, with Claude Code for our own testing (ADR-023) |
 | Tests | pytest | Runs the threat-model tests |
 
 PostgreSQL, Go, NATS, ClickHouse, OPA, Temporal, LangGraph, React and Next.js are deliberately left out of Stage 1. Reconsider a frontend framework in M5 only if the agreed screens need more interaction than plain pages can give.

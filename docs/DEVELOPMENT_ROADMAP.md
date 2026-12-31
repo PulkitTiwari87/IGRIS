@@ -119,18 +119,19 @@ Until M5, tools are approved with a small command-line command.
 | Part | Proposal |
 |---|---|
 | Starting an explanation | The analyst presses **Explain** on an incident. Nothing is sent automatically |
-| Limits | 20 requests a day and 3 for each incident, both adjustable. One at a time, with a time limit of 60 seconds. The package's automatic retries are turned off; only the retry after a safety refusal can add a second charge |
+| Limits | 20 requests a day and 3 for each incident, both adjustable. One at a time, with a time limit of 60 seconds. With `api`, the package's automatic retries are turned off; only the retry after a safety refusal can add a second charge |
 | Waiting | The analyst's page waits for the answer. Agent and web traffic does not |
 | Counting | A new event, `explanation.requested`, is saved before anything is sent. If it cannot be saved, nothing is sent. The limits count these events, so a restart does not reset them |
 | Checking the answer | Exact format, limited lengths, and only event numbers that were sent. Anything else is discarded, with the reason saved |
 | On screen | Below the evidence, marked "Written by AI. May be wrong.", with links to the cited events and a note when newer evidence exists |
-| Switched off | No key means no Explain button and no connection to the provider |
+| Choosing the explainer | One setting: `off` (default), `claude-code` for our own testing, or `api` for real users |
+| Switched off | No Explain button and no connection to the provider |
 
 **Proposed build order:**
 1. Choose the evidence to send, and check answers, using a fake LLM on this computer.
-2. Limits, saved events and the provider connection.
+2. Limits, saved events, and both connections: Claude Code and the API. First prove that Claude Code runs without tools, servers, hooks or project files.
 3. The Explain button and the explanation on the incident page.
-4. A live trial with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text.
+4. A live trial through Claude Code with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text. The API connection is tested against a fake server, and with a few real calls before release.
 
 ### M7: Full demonstration and measurement
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets

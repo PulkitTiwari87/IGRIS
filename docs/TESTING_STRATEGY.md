@@ -92,6 +92,7 @@ Built so far, all in `tests/`:
 
 ### Benign runs
 - At least 50 runs over at least 10 different ordinary tasks, using a real LLM agent.
+- Proposed (ADR-023): the agent is Claude Code, with its own tools off and only the IGRIS proxy connected. Start with about five runs to see how much of the plan's allowance they use.
 - Include some tasks near the decoys' subject, such as legitimate configuration work, because these are most likely to cause accidental calls.
 - Report runs that called a decoy, runs that used a canary, and task completion with and without decoys.
 
