@@ -249,7 +249,15 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 | Did IGRIS control everything that was sent? | **No.** Claude Code added the account's email address, the folder path and details of the computer |
 | Was only the chosen model used? | **No.** A small request also went to a Haiku model. IGRIS now sets the documented switch for this, which is untested |
 
-Not yet checked: that the tool list is empty with the final options, that hooks from the user's own settings and plugins stay off, and what is written to disk. The [documentation](https://code.claude.com/docs/en/cli-reference) says that `--no-session-persistence` still leaves some session files. **No incident evidence has been sent through Claude Code.**
+**Second check, 2026-12-31** (same version, one harmless question, with the options IGRIS uses):
+
+- No tools, servers, skills or commands were loaded, and IGRIS's own check accepted the start-up report.
+- No hook was reported or left a trace: neither the planted one nor those of the user's plugins, which are still listed at the start.
+- Only the chosen model was used.
+- The question was not found in any file under the user's `.claude` folder afterwards. Other places were not searched.
+- **Claude Code still added the account's email address and the folder path.** No documented way to stop this was found.
+
+**No incident evidence has been sent through Claude Code.**
 
 IGRIS also checks the start-up report of every run. If it shows any tool, server, skill or command, the answer is discarded. The evidence has already been sent by then, so this protects the answer, not the data.
 

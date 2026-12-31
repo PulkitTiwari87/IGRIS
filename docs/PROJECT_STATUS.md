@@ -82,6 +82,6 @@ Read this first when joining the project. Update it at the end of every mileston
 
 ## Next tasks
 
-1. Founder allows the last Claude Code check and the live trial of M6.
+1. Founder allows the live trial of M6.
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.
