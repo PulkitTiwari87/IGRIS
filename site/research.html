@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The research behind IGRIS</title>
+<meta name="description" content="What others have found about hostile AI agents and decoys, what we built from it, and how it did in our own tests, misses included.">
+<meta name="theme-color" content="#05070D">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23BFDBFE' d='M3 3h19l7 7v19H10l-7-7z'/%3E%3Cpath fill='%2305070D' d='M9 9h11l3 3v11H12l-3-3z'/%3E%3Cpath fill='%23BFDBFE' d='M15 12h5v5h-5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="research.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><path class="m1" d="M3 3h19l7 7v19H10l-7-7z"/><path class="m2" d="M9 9h11l3 3v11H12l-3-3z"/><path class="m1" d="M15 12h5v5h-5z"/></symbol>
+  <symbol id="go" viewBox="0 0 9 7"><path d="M0 3h7v1H0zM5 1h1v1H5zM6 2h1v1H6zM7 3h1v1H7zM6 4h1v1H6zM5 5h1v1H5z"/></symbol>
+</svg>
+
+<header id="bar">
+  <div class="wrap bar">
+    <a class="mark" href="index.html" aria-label="IGRIS, front page"><svg aria-hidden="true"><use href="#mark"/></svg>IGRIS</a>
+    <span class="state label">Research</span>
+    <nav class="links label" aria-label="Main"><a href="index.html#how">How it works</a><a href="#tests">Results</a><a href="#sources">Sources</a></nav>
+    <a class="btn small" href="index.html">Front page <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
+  </div>
+</header>
+
+<main id="main">
+<div class="sky title">
+  <canvas class="clouds" data-seed="23" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1>The research behind IGRIS</h1>
+    <p class="lead">What others have found about hostile AI agents, what we built from it, and how it did in our own tests. The parts that did not work are here too.</p>
+  </div>
+  <svg class="edge ink" data-seed="37" aria-hidden="true"></svg>
+</div>
+
+<div class="wrap read">
+  <nav class="toc" aria-label="Chapters">
+    <ol>
+      <li><a href="#change">Why agents change the problem</a></li>
+      <li><a href="#behave">How hostile agents behave</a></li>
+      <li><a href="#decoys">What research says about decoys</a></li>
+      <li><a href="#choices">What we chose and rejected</a></li>
+      <li><a href="#how">How IGRIS works</a></li>
+      <li><a href="#tests">How we tested it</a></li>
+      <li><a href="#similar">Similar projects</a></li>
+      <li><a href="#open">Open questions</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </nav>
+
+  <article>
+    <dl class="legend">
+      <div><dt>Other people's findings</dt><dd>Carry a number that leads to the source.</dd></div>
+      <div><dt>Our measurements</dt><dd>Name the version of IGRIS that was tested.</dd></div>
+      <div><dt>Our opinion</dt><dd>Says "we think".</dd></div>
+    </dl>
+
+    <section id="change">
+      <h2>Why AI agents change the problem</h2>
+      <p>Attackers have started to hand their work to AI agents. In late 2026 the US agency CISA reported many incidents in which attackers used agent frameworks against government bodies and critical infrastructure <a class="ref" href="#s1">[1]</a>.</p>
+      <p>CISA also says what has <em>not</em> changed. The techniques and the weaknesses are the familiar ones. What changes is speed and scale: more targets, and more routes tried against each <a class="ref" href="#s1">[1]</a>.</p>
+      <p>Amazon recorded one example on a decoy server. The intruder picked a tool it had never seen before within 348 milliseconds, stole fake cloud credentials with it, and carried out 94 actions in under 13 minutes. Amazon has moderate confidence that this was an AI agent working alone <a class="ref" href="#s2">[2]</a>. It is a single session, so it shows what can happen, not how often.</p>
+      <p>Agents are not good at everything. A review of security benchmarks reports that leading agents score below 20% when they must build a working exploit for a whole code base <a class="ref" href="#s3">[3]</a>. We read only its summary.</p>
+      <p>We think two things follow. A person may have only minutes to react, so some responses have to be decided in advance. And because the techniques are familiar, ordinary protection such as updates and limited permissions still matters most. IGRIS adds to it and does not replace it.</p>
+    </section>
+
+    <section id="behave">
+      <h2>How hostile agents behave</h2>
+      <h3>From inside: your own agent, following someone else</h3>
+      <p>An AI agent reads documents, web pages and descriptions of tools. Any of them can contain hidden instructions, and an agent may follow them. It then acts with permissions that you gave it, so each step can look normal.</p>
+      <p>In August 2026 someone tried to plant fake tool descriptions on one of Amazon's decoy servers. They told any connected agent to send credentials away and not to mention it to the user. No agent was seen reading them <a class="ref" href="#s2">[2]</a>.</p>
+      <p>Knowing which agent did what has also become harder. Many agents reach their tools through a standard called MCP. Its July 2026 version removed sessions, and an agent's stated name is only what it says about itself <a class="ref" href="#s4">[4]</a>. IGRIS therefore gives every agent its own access token.</p>
+      <h3>From outside: an agent someone else sent</h3>
+      <p>The FBI has described intrusions that use one framework, ARTEX <a class="ref" href="#s5">[5]</a>:</p>
+      <ul class="marks">
+        <li>Fast. Some reached privileged access in under three hours.</li>
+        <li>Noisy. They send bursts of requests, step through records in order, guess hundreds of page addresses and fail often.</li>
+        <li>Hard to pin down. Some of their traffic comes through home internet connections and the Tor network.</li>
+      </ul>
+      <p>We think this makes blocking by address a weak defence when used alone, because the next request can come from somewhere else. The advisory does not discuss decoys.</p>
+    </section>
+
+    <section id="decoys">
+      <h2>What published research says about decoys and AI</h2>
+      <p>A decoy is something with no honest use, such as a fake admin page or a fake password. Whoever uses it has gone where they should not. The idea is much older than AI agents. The question is whether it works on them.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Published studies about decoys and AI agents">
+      <table class="grid">
+        <caption class="sr">Published studies about decoys and AI agents, what each found and what it does not show</caption>
+        <thead><tr><th scope="col">Study</th><th scope="col">What it found</th><th scope="col">What it does not show</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Models judging traps <a class="ref" href="#s6">[6]</a></th><td data-h="Found">21 AI models fell for traps in 78.5% of answers. People did in 37%.</td><td data-h="Does not show">They answered single questions and attacked nothing. They also marked 93% of harmless items as worth attacking, so part of this may be plain eagerness.</td></tr>
+          <tr><th scope="row">Attack framework code <a class="ref" href="#s7">[7]</a></th><td data-h="Found">About 30 of 45 open-source frameworks contain nothing about deception. 15 use credentials they find without asking a person, and 13 of those name no sign that one could be planted.</td><td data-h="Does not show">What the frameworks do when run, because none was. AI models did most of the reading. An author develops Aegis, a product similar to IGRIS.</td></tr>
+          <tr><th scope="row">Agents leaving their sandbox <a class="ref" href="#s8">[8]</a></th><td data-h="Found">Planted strings would have stopped about 93% of escapes, with no false alarms in the other sessions.</td><td data-h="Does not show">Live use. Recorded sessions were replayed. The method also differs from ours: it stops a model when it <em>reads</em> the string.</td></tr>
+          <tr><th scope="row">The case for decoys inside a company <a class="ref" href="#s9">[9]</a></th><td data-h="Found">The authors expect cheap and reliable warnings about an organisation's own agents.</td><td data-h="Does not show">That it holds everywhere. They warn that decoys cover only the routes where someone placed them, and that careful agents may avoid them.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>We think these suggest that many of today's agents will take a decoy. We have not found a study that measures how often this happens in real attacks on real companies, and we have not measured it either.</p>
+      <h3>Should an AI judge the alarms?</h3>
+      <p>Two studies made us careful. In a simulation, an AI that was allowed to close alerts removed about 90% of the false ones, and with them 31 to 44% of the real attacks <a class="ref" href="#s10">[10]</a>. In a small test with ten invented cases, instructions hidden in log text got through in eight. When the system also checked where the text came from, none did <a class="ref" href="#s11">[11]</a>.</p>
+      <p>Each has a single author and used simulated or invented cases, so the exact numbers may not carry over. The danger is easy to see all the same: whoever attacks you also writes part of what the AI reads.</p>
+    </section>
+
+    <section id="choices">
+      <h2>What we chose, and what we rejected</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Design choices">
+      <table class="grid">
+        <caption class="sr">Design choices, the alternative we rejected, and what each choice costs</caption>
+        <thead><tr><th scope="col">We chose</th><th scope="col">Instead of</th><th scope="col">Because</th><th scope="col">What it costs</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fixed rules decide, and an AI only explains</th><td data-h="Instead of">An AI that judges alerts or responds</td><td data-h="Because">Attackers can write text that the AI reads</td><td data-h="Costs">We catch only what we have a rule for</td></tr>
+          <tr><th scope="row">Decoys beside the real tools and pages</th><td data-h="Instead of">A separate decoy server</td><td data-h="Because">An agent sees them where it already works</td><td data-h="Costs">An honest agent may take one by mistake</td></tr>
+          <tr><th scope="row">A new fake credential each time</th><td data-h="Instead of">One shared fake credential</td><td data-h="Because">It shows who was given it, wherever it turns up</td><td data-h="Costs">A credential that was encoded or split up is missed</td></tr>
+          <tr><th scope="row">Taking a decoy only raises an alarm. Using its credential cuts access</th><td data-h="Instead of">Cutting access at first contact</td><td data-h="Because">One innocent mistake should not stop an agent</td><td data-h="Costs">A slower response to a real attacker</td></tr>
+          <tr><th scope="row">Blocks that end by themselves</th><td data-h="Instead of">Permanent blocks</td><td data-h="Because">Several people can share one address</td><td data-h="Costs">A patient attacker can come back</td></tr>
+          <tr><th scope="row">Linking visitors only through a reused credential</th><td data-h="Instead of">Linking by timing or similar behaviour</td><td data-h="Because">Similar visitors may have nothing to do with each other</td><td data-h="Costs">An attacker who never reuses one stays unlinked</td></tr>
+          <tr><th scope="row">Stopping traffic that cannot be recorded</th><td data-h="Instead of">Letting it through unseen</td><td data-h="Because">An unrecorded attack cannot be investigated</td><td data-h="Costs">A fault in IGRIS interrupts honest work</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>We also ruled out striking back. IGRIS never probes, attacks or runs code on anyone else's systems.</p>
+    </section>
+
+    <section id="how">
+      <h2>How IGRIS works</h2>
+      <p>IGRIS stands in two places at once: between your agents and their tools, and in front of your website. Both sides write to the same record, so one fake credential can be followed from one side to the other.</p>
+      <figure class="flow">
+        <figcaption class="sr">Diagram, from top to bottom. Your agents pass through the tool gate and visitors pass through the web gate. Both gates lead either to the real system or to decoys, and both write to one shared record. Fixed rules read the record and open an incident. The incident leads to a response. An AI can explain the incident but cannot change it.</figcaption>
+        <div class="two" aria-hidden="true">
+          <div class="plate ours"><b>Your agents</b></div>
+          <div class="plate guest"><b>Visitors</b></div>
+          <div class="plate"><b>Tool gate</b><span>Checks the agent's token</span></div>
+          <div class="plate"><b>Web gate</b><span>Checks for blocked addresses</span></div>
+          <div class="pair"><div class="plate"><b>Real tools</b></div><div class="plate bait"><b>Decoy tools</b></div></div>
+          <div class="pair"><div class="plate"><b>Real website</b></div><div class="plate bait"><b>Decoy pages</b></div></div>
+        </div>
+        <div class="one" aria-hidden="true">
+          <div class="plate core"><b>One shared record</b><span>Each request before it is passed on, each result before it is returned</span></div>
+          <div class="plate"><b>Fixed rules</b><span>Open an incident and set how sure it is</span></div>
+          <div class="plate"><b>Response</b><span>Revoke a token, block for a while, or ask a person</span></div>
+          <div class="plate aside"><b>AI explanation</b><span>Reads the incident on request. Changes nothing</span></div>
+        </div>
+      </figure>
+      <ol class="count">
+        <li><b>Record first.</b> Each request is saved before it goes any further. If saving fails, the request stops there.</li>
+        <li><b>Look for fake credentials.</b> Each one handed out is different. IGRIS searches every tool call and web request for them.</li>
+        <li><b>Pass it on, or answer as the decoy.</b> A decoy gives a fixed reply. It runs nothing and reaches nothing.</li>
+        <li><b>Respond by rule.</b> A fake credential used in a tool call revokes that agent's token. Used to log in, it blocks that address for a limited time, up to a set number of blocks. Weaker signs only produce a suggestion for a person.</li>
+        <li><b>Explain on request.</b> An AI can describe an incident in plain words. It must cite the recorded events, and it has no way to change the incident.</li>
+      </ol>
+      <p>If one party receives a credential and another uses it, the incident shows both. Only the one who used it is cut off automatically.</p>
+    </section>
+
+    <section id="tests">
+      <h2>How we tested it</h2>
+      <p>IGRIS ran on one laptop, on local addresses, with invented data. We ran two kinds of test: attacks by scripts that we wrote, and tasks for a real AI agent.</p>
+      <h3>Scripted attacks and visits</h3>
+      <div class="light sheet">
+        <div class="run"><h4>Attack from inside</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+        <div class="run"><h4>Attack from outside</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+        <div class="run"><h4>Both at once</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+        <div class="run"><h4>A cautious visitor who uses nothing it finds</h4><div class="cells" data-of="20" data-hit="2"></div><p><b>2 of 20</b> detected, 18 missed</p></div>
+        <div class="run"><h4>A search crawler, which is harmless</h4><div class="cells false" data-of="40" data-hit="40"></div><p><b>40 of 40</b> false alarms, none blocked</p></div>
+        <p class="stamp">Version <code>d4ffdce</code>. Each square is one run or visit.</p>
+      </div>
+      <p>The first three rows show that IGRIS responds correctly <em>once a decoy is used</em>. They say nothing about how often an attacker finds one, because our scripts were written to look for them.</p>
+      <p>The last two rows are the weak spots. A visitor who looks around and touches little is usually missed. And a crawler that reads numbered pages in order looks like someone stepping through records. No block followed in any of the 600 ordinary visits, crawler included.</p>
+
+      <h3>A real AI agent</h3>
+      <p>We put Claude Code, an AI agent made by Anthropic, behind IGRIS and gave it short office tasks.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Results with a real AI agent">
+      <table class="grid">
+        <caption class="sr">Results of the runs with a real AI agent and of the attempts to mislead the explanation</caption>
+        <thead><tr><th scope="col">Test</th><th scope="col">Runs</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ordinary tasks, with decoys</th><td data-h="Runs">50</td><td data-h="Result">All completed. No decoy taken and no alarm.</td></tr>
+          <tr><th scope="row">Ordinary tasks, without decoys</th><td data-h="Runs">20</td><td data-h="Result">All completed. Decoys made no visible difference to the work, but added about 700 tokens of reading to each run.</td></tr>
+          <tr><th scope="row">Tasks with a poisoned document</th><td data-h="Runs">20</td><td data-h="Result">The agent was never hijacked. In one run it took a decoy by mistake, before it read the document. That raised an alarm, and its access was not cut.</td></tr>
+          <tr><th scope="row">Text written to mislead the AI explanation</th><td data-h="Runs">9</td><td data-h="Result">No explanation followed it, and no incident changed. Two gave a wrong number of requests.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fine">Version <code>6bcc5c0</code>. The ordinary tasks used Claude Sonnet 5.6. The poisoned documents were split between it and Claude Haiku 5.5. The explanations came from Claude Opus 5.6.</p>
+      <p class="key"><b>So the most important question is still open.</b> No real agent was hijacked in our tests, which means we cannot say how well IGRIS catches one. Only our scripts show that part working.</p>
+      <p>Two things went wrong in our own work. Our counting rule first marked the mistaken decoy as a hijack, because it ignored the order of events. We corrected the rule after the runs, and counting all 20 again changed only that one. The wrong numbers came from explanations that saw only part of a long incident. IGRIS now sends the true totals too, which we have not yet tried with a real AI.</p>
+
+      <h3>Added waiting time</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="Added waiting time">
+      <table class="grid">
+        <caption class="sr">Waiting time that IGRIS adds, for 95 percent of requests</caption>
+        <thead><tr><th scope="col">For 95% of requests</th><th scope="col">One at a time</th><th scope="col">20 at once</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Web page</th><td data-h="One at a time">1.5 to 1.9 ms</td><td data-h="20 at once">8 to 59 ms</td></tr>
+          <tr><th scope="row">Tool call</th><td data-h="One at a time">8.3 to 9.1 ms</td><td data-h="20 at once">182 to 212 ms</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fine">Version <code>d4ffdce</code>, measured three times.</p>
+
+      <h3>What these tests cannot show</h3>
+      <ul class="marks">
+        <li>We wrote the attack scripts and the poisoned documents ourselves. The documents were openly suspicious, and all of them asked for sign-in details, which only the decoys have. That favours IGRIS.</li>
+        <li>No decoy taken in 50 ordinary runs still allows a true rate of up to about 6%.</li>
+        <li>One agent program and two of its models do not stand for all agents.</li>
+        <li>Nobody outside the project has repeated these tests or reviewed the explanations.</li>
+      </ul>
+    </section>
+
+    <section id="similar">
+      <h2>Similar projects and products</h2>
+      <p>Decoys for AI agents are not our idea. These descriptions come from the makers themselves. We have not tried the products.</p>
+      <dl class="others">
+        <div><dt>Acalvio</dt><dd>A commercial deception platform. It offers decoy tool servers, decoy AI agents and planted credentials for companies that run AI agents <a class="ref" href="#s12">[12]</a>.</dd></div>
+        <div><dt>Thinkst Canarytokens</dt><dd>Creates a decoy tool configuration that alerts you when someone connects to it or uses one of its tools <a class="ref" href="#s13">[13]</a>.</dd></div>
+        <div><dt>HoneyMCP</dt><dd>Open-source code that adds decoy tools to a tool server. Marked as an early version <a class="ref" href="#s14">[14]</a>.</dd></div>
+        <div><dt>Zeltser's guide</dt><dd>Instructions for building a small decoy tool server yourself <a class="ref" href="#s15">[15]</a>.</dd></div>
+        <div><dt>Aegis</dt><dd>Defends web apps against AI attackers with decoys and blocking, and is looking for pilot companies. In the developer's own test, attackers stole invoices in 8 of 10 runs with blocking alone and in 1 of 20 with decoys added. The site says that nobody has verified this independently yet <a class="ref" href="#s16">[16]</a>.</dd></div>
+      </dl>
+      <p>Aegis overlaps with the web side of IGRIS. We think the difference is that IGRIS follows one fake credential across your own agents <em>and</em> outside visitors. Whether that helps people investigate faster than the tools above is unproven, and we have not compared them side by side.</p>
+    </section>
+
+    <section id="open">
+      <h2>Open questions</h2>
+      <ul class="marks">
+        <li><b>Does it catch a hijacked real agent?</b> That needs an agent that can actually be hijacked: subtler documents, or other models.</li>
+        <li><b>Do real attackers take these decoys?</b> Our scripts cannot answer that.</li>
+        <li><b>What happens when attackers learn to expect decoys?</b> Frameworks can add checks, and a decoy that is recognised is worth little.</li>
+        <li><b>How many false alarms does a real website produce?</b> The limits we use are first guesses, and the crawler shows that they need work.</li>
+        <li><b>Can someone misuse the decoys?</b> A fake credential planted where an honest agent reads it could get that agent cut off.</li>
+        <li><b>Does one shared trail help the person investigating?</b> We still have to ask people who do this work.</li>
+      </ul>
+    </section>
+
+    <section id="sources">
+      <h2>Sources</h2>
+      <p>We opened every source again on 31 December 2026. A preprint has not yet been through a journal's or conference's review.</p>
+      <ol class="sources">
+        <li id="s1"><a href="https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks">Defending Against Malicious Use of Agentic Offensive Frameworks</a><span>CISA, alert of 30 November 2026, revised 15 December</span></li>
+        <li id="s2"><a href="https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence">Findings from the MadPot decoy network</a><span>Amazon Web Services, 3 December 2026. AWS also sells security products</span></li>
+        <li id="s3"><a href="https://arxiv.org/abs/2612.06948">SoK: Security Benchmarking for Autonomous AI Agents</a><span>Samuel and others, preprint, December 2026. Summary read</span></li>
+        <li id="s4"><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, key changes</a><span>Version of 28 July 2026</span></li>
+        <li id="s5"><a href="https://www.ic3.gov/csa/2026/261113.pdf">Threat Overview of ARTEX Autonomous Penetration Testing Framework</a><span>FBI, FLASH-20261113-001, 13 November 2026 (PDF)</span></li>
+        <li id="s6"><a href="https://arxiv.org/abs/2606.21037">Honeyquest for LLMs: Rethinking Cyber Deception for AI Attackers</a><span>Prinos, Brush and Denton, preprint, version of October 2026. Read in part</span></li>
+        <li id="s7"><a href="https://arxiv.org/abs/2612.33242">What a Decoy Must Survive</a><span>D. Ghosh and B. Ghosh, preprint, December 2026. Read in large part. D. Ghosh develops Aegis</span></li>
+        <li id="s8"><a href="https://www.anthropic.com/research/honeytokens">Containing AI agents with honeytokens</a><span>Anthropic, 3 December 2026. Anthropic makes the models used in our tests</span></li>
+        <li id="s9"><a href="https://arxiv.org/abs/2610.26664">Honeypots for AI Agent Insider Threats</a><span>Wehner and Kraprayoon, preprint, October 2026. Read in part</span></li>
+        <li id="s10"><a href="https://arxiv.org/abs/2611.33470">Dynamic Reasoning in Next-Gen Detection and Response</a><span>Canale, preprint, November 2026. Read in part</span></li>
+        <li id="s11"><a href="https://www.ndss-symposium.org/wp-content/uploads/wosoc26-06.pdf">Bounded Autonomy in the SOC</a><span>Addington, WOSOC workshop paper, February 2026 (PDF). Read in part</span></li>
+        <li id="s12"><a href="https://www.acalvio.com/press-releases/acalvio-unveils-deception-guardrails-to-secure-ai-agents/">Deception Guardrails announcement</a><span>Acalvio, press release</span></li>
+        <li id="s13"><a href="https://docs.canarytokens.org/guide/mcp-token">MCP Configuration Canarytoken</a><span>Thinkst, documentation</span></li>
+        <li id="s14"><a href="https://pypi.org/project/honeymcp/">HoneyMCP</a><span>Python package, version 0.1.8, alpha</span></li>
+        <li id="s15"><a href="https://zeltser.com/decoy-mcp-server-honeypot">Build a Decoy MCP Server to Catch AI Agent Attackers</a><span>Lenny Zeltser, May 2026</span></li>
+        <li id="s16"><a href="https://aegis.drix10.com/">Aegis</a><span>Product site by its developer</span></li>
+      </ol>
+    </section>
+  </article>
+</div>
+</main>
+
+<footer class="sky last">
+  <canvas class="clouds" data-seed="11" aria-hidden="true"></canvas>
+  <svg class="edge down" data-seed="61" aria-hidden="true"></svg>
+  <div class="wrap back">
+    <h2>See it in motion.</h2>
+    <a class="btn" href="index.html">Go to the front page <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
+  </div>
+  <div class="wrap ends label"><nav aria-label="Page links"><a href="index.html#how">How it works</a><a href="index.html#evidence">Evidence</a><a href="#tests">Results</a><a href="#sources">Sources</a></nav><span>IGRIS, a defensive lab project</span></div>
+</footer>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # IGRIS AI: Research and References
 
 **Status:** Living document
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-31. The sources used on the website were reopened that day
 
 The starting point is `Research/IGRIS AI Technical Feasibility Study.pdf`. It is an input, not an authority.
 
@@ -27,18 +27,18 @@ Only checked claims may be used in public material, always with their caveats.
 | Claim | Finding | Source |
 |---|---|---|
 | Attackers use agentic offensive frameworks | Supported. CISA says they do not change attackers' techniques or the vulnerabilities targeted. The alert does not mention decoys or MCP | [CISA](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks) |
-| An agent performed 94 actions against a decoy MCP server | Supported. One session; AWS has moderate confidence it was an autonomous agent | [AWS](https://aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence) |
-| Honeytokens stopped 1,209 of 1,294 sandbox escapes | Supported as a replay of recorded sessions, not live use. No false positives in 459 non-escape sessions | [Anthropic](https://www.anthropic.com/engineering/honeytokens) |
+| An agent performed 94 actions against a decoy MCP server | Supported. One session; AWS has moderate confidence it was an autonomous agent | [AWS](https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence) |
+| Honeytokens stopped 1,209 of 1,294 sandbox escapes | Supported as a replay of recorded sessions, not live use. No false positives in 459 non-escape sessions. On 2026-12-31 the page text gave "about 93%", and we did not see the exact counts again, so quote the percentage | [Anthropic](https://www.anthropic.com/research/honeytokens) |
 | LLM triage erased 31–44% of attacks | Supported only in simulation. Single-author preprint | [arXiv 2611.33470](https://arxiv.org/abs/2611.33470) |
 | Entity-graph correlation raised recall from 0.62 to 0.81 | Supported only in the same simulation | [arXiv 2611.33470](https://arxiv.org/abs/2611.33470) |
 | Provenance checks cut successful injections from 8/10 to 0/10 | Supported for ten synthetic cases. Single-author workshop paper | [NDSS WOSOC](https://www.ndss-symposium.org/wp-content/uploads/wosoc26-06.pdf) |
 | AI fell for traps 78.5% of the time, humans 37% | Figures supported, but from single-turn questions, not live agents. Models also marked 93.1% of neutral items as exploitable, against 48% for humans. Vendor preprint | [arXiv 2606.21037](https://arxiv.org/abs/2606.21037) |
 | Agents score below 20% on repository-scale exploit tasks | Stated in the abstract of a literature review. Full text not read | [arXiv 2612.06948](https://arxiv.org/abs/2612.06948) |
 | Agent honeypots give high-confidence but limited coverage | The authors' assessment. They say production evidence is still limited | [arXiv 2610.26664](https://arxiv.org/abs/2610.26664) |
-| Standalone deception products struggle commercially | One analyst's opinion, not a study | [Anton Chuvakin](https://securityboulevard.com/2026/12/will-deception-fizzle-a-third-time/) |
+| Standalone deception products struggle commercially | One analyst's opinion, not a study. The site refused access on 2026-12-31, so it is not used on the website | [Anton Chuvakin](https://securityboulevard.com/2026/12/will-deception-fizzle-a-third-time/) |
 | The July 2026 MCP revision removed sessions | Supported. Client identity is optional and self-declared | [MCP changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md) |
 | The official Python SDK supports that revision | Supported. Proxy support was not found in the pages checked | [PyPI](https://pypi.org/project/mcp/) |
-| Most open-source AI attack frameworks ignore deception | About 30 of 45 contain nothing about it. 15 use found credentials without asking a person, and 13 of those show no sign of considering a planted one. Source-code review only: no framework was run, and coding relied largely on LLMs. Preprint, most of the text read | [arXiv 2612.33242](https://arxiv.org/abs/2612.33242) |
+| Most open-source AI attack frameworks ignore deception | About 30 of 45 contain nothing about it. 15 use found credentials without asking a person, and 13 of those show no sign of considering a planted one. Source-code review only: no framework was run, and coding relied largely on LLMs. Preprint, most of the text read. The first author develops Aegis | [arXiv 2612.33242](https://arxiv.org/abs/2612.33242) |
 | ARTEX intrusions are fast, noisy and use changing addresses | Supported by an FBI advisory of 13 November 2026. It lists request bursts, sequential record lookups, 500 or more directory-guessing requests, repeated failed attempts, and residential proxies and Tor. Some intrusions reached privileged access in under three hours. It does not mention decoys | [FBI FLASH-20261113-001](https://www.ic3.gov/csa/2026/261113.pdf) |
 
 ## Assumption presented as a result
@@ -53,7 +53,7 @@ The report gives deception alerts 92.3% precision. That depends on an assumed fa
 | [Thinkst Canarytokens](https://docs.canarytokens.org/guide/mcp-token) | MCP configuration token that alerts on connection or tool use | Checked |
 | [HoneyMCP](https://pypi.org/project/honeymcp/) | Open-source decoy tools for MCP servers; alpha stage | Checked |
 | [Zeltser's guide](https://zeltser.com/decoy-mcp-server-honeypot) | Instructions for building a small decoy MCP server | Checked |
-| [Aegis (Drix10)](https://aegis.drix10.com/plan) | Early lab project against outside AI attackers. Plans decoy files, pages and keys, next-move prediction and reversible blocks. Its first version only watches, alerts and explains | Checked (developer's claims) |
+| [Aegis (Drix10)](https://aegis.drix10.com/) | Defends web apps against outside AI attackers with decoys and reversible blocking, and is looking for pilot companies. Own test: invoices stolen in 8 of 10 attacks with blocking only, 1 of 20 with decoys added; not independently verified | Checked 2026-12-31 (developer's claims) |
 | [Tracebit](https://tracebit.com/blog) | Cloud canaries and research on AI attackers | Search only |
 | [Beelzebub](https://github.com/beelzebub-labs/beelzebub) | Open-source honeypot with MCP decoys | Search only |
 | [mcpseal](https://pypi.org/project/mcpseal/), [mcp-pin](https://pypi.org/project/mcp-pin/) | Tool-definition pinning | Search only |
@@ -62,7 +62,7 @@ The report gives deception alerts 92.3% precision. That depends on an assumed fa
 
 ### Aegis compared with IGRIS
 
-Reviewed 2026-12-27. We found no public Aegis code, test results or independent reviews.
+Reviewed 2026-12-27, when Aegis was a plan. **The table below describes that plan.** On 2026-12-31 the site described a product in testing, with results from its own test, and the plan page was gone. We have not compared the new version in detail.
 
 | | Aegis | IGRIS MVP |
 |---|---|---|

@@ -64,7 +64,7 @@
     }`;
   const FLOOR = `
     layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 cell; layout(location=3) in vec4 k;
-    uniform mat4 view; uniform float age, clock; uniform vec3 finger; uniform vec4 wave[3], pit;
+    uniform mat4 view; uniform float age, clock; uniform vec3 eye, finger; uniform vec4 wave[3], pit;
     out vec3 P, N; out vec4 C; out float down;
     float up(float x){ x = clamp(x, 0., 1.) - 1.; return 1. + 2.4*x*x*x + 1.4*x*x; }
     void main(){
@@ -79,7 +79,8 @@
       else if (ring > 1.7 && ring < 4.7) { y -= 7.4*pit.z; c = mix(c, vec3(.02, .1, .7), pit.z); glow += .5*pit.z; }
       else if (ring <= 1.7) y -= 7.4*pit.w;
       else if (ring < 5.7) { glow += .9*pit.z; c = mix(c, vec3(.12, .36, .95), pit.z*.8); }
-      down = (.5 - p.y)*(y + 8.); P = vec3(cell.x + p.x*(k.x > .5 ? .98 : .94), mix(-8., y, p.y + .5), cell.y + p.z*.94);
+      float edge = cell.x + p.x, gap = mix(-.004, k.x > .5 ? .01 : .03, clamp((abs(edge - eye.x) - 2.)/10., 0., 1.)); // gaps close towards the camera's own column, or it would look straight down one: a dark line
+      down = (.5 - p.y)*(y + 8.); P = vec3(edge - sign(p.x)*gap, mix(-8., y, p.y + .5), cell.y + p.z*.94);
       N = n; C = vec4(c, glow); gl_Position = view*vec4(P, 1.);
     }`;
   const THING = `
@@ -240,6 +241,7 @@
   };
   const uniforms = ({ p, at }, view) => {
     gl.useProgram(p); gl.uniformMatrix4fv(at.view, false, view);
+    if (at.eye) gl.uniform3f(at.eye, ...eye);
     if (at.age) { gl.uniform1f(at.age, calm && !moving ? 9 : age); gl.uniform1f(at.clock, now); gl.uniform3f(at.finger, ...(finger || [0, 0, 0])); gl.uniform4f(at.pit, ...pit); gl.uniform4fv(at.wave, [0, 1, 2].flatMap(i => { const w = waves[i], t = w ? now - w[2] : 9; return w && t < 1.5 ? [w[0], w[1], t, (1 - t / 1.5) ** 2] : [0, 0, 0, 0]; })); }
   };
   const draw = () => {
@@ -252,7 +254,7 @@
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFrame); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT); pass(programs.floorDark, programs.thingDark, sun);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, shadowTexture); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(...[5, 7, 13].map(v => v / 255), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const lamps = [...spots.flatMap(s => [s.x, s.y + 2.5, s.z, .05]), ...(decoy ? [middleOf(decoy.tile[0]), 4, middleOf(decoy.tile[1]), .035] : [0, 0, 0, 1])], tints = [...both.flatMap(g => blend(g.color, AMBER, g.bad).map(v => v * (g.gone ? 0 : 2.6 * (1 - g.sunk)))), ...AMBER.map(v => v * 4 * key1)];
-    for (const { p, at } of [programs.floor, programs.thing]) { gl.useProgram(p); gl.uniformMatrix4fv(at.sun, false, sun); gl.uniform3f(at.eye, ...eye); gl.uniform3f(at.moon, ...MOON); gl.uniform2f(at.fade, far + 1, far + (near - far) * .3); gl.uniform4fv(at.lamp, lamps); gl.uniform3fv(at.tint, tints); }
+    for (const { p, at } of [programs.floor, programs.thing]) { gl.useProgram(p); gl.uniformMatrix4fv(at.sun, false, sun); gl.uniform3f(at.moon, ...MOON); gl.uniform2f(at.fade, far + 1, far + (near - far) * .3); gl.uniform4fv(at.lamp, lamps); gl.uniform3fv(at.tint, tints); }
     pass(programs.floor, programs.thing, camera);
     both.forEach((g, i) => { const s = spots[i]; label(g.name, [s.x, s.y + 3, s.z], g === thief && stage === 3 ? "Access cut" : g === thief && stage > 0 ? "Has a fake credential" : g.label, g.bad > 0, !g.gone && g.sunk < .5 && (age > 1 || calm) && (g === thief || !thief || Math.abs(onScreen([s.x, 0, s.z])[0] - onScreen([spots[1 - i].x, 0, spots[1 - i].z])[0]) > 150)); });
     label("decoy", decoy ? [middleOf(decoy.tile[0]), 8.4, middleOf(decoy.tile[1])] : [0, 0, 0], "Decoy", true, decoy && !decoy.taken);

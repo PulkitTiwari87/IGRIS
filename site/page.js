@@ -1,4 +1,4 @@
-// Everything on the page except the opening scene: the "How IGRIS works" panel, the result squares, and the pixel artwork.
+// Both pages: the result squares, the pixel artwork and the chapter list. Front page only: the "How IGRIS works" panel and the closing picture.
 (() => {
   "use strict";
   const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
@@ -7,7 +7,7 @@
 
   const bar = $("#bar"), scrolled = () => bar.classList.toggle("solid", scrollY > 40);
   addEventListener("scroll", scrolled, { passive: true }); scrolled();
-  $("#again").addEventListener("click", () => $("#drop").click());
+  $("#again")?.addEventListener("click", () => $("#drop").click());
 
   for (const row of all(".cells")) for (let n = 0; n < +row.dataset.of; n++) row.append(Object.assign(document.createElement("i"), { className: n < +row.dataset.hit ? "hit" : "" }));
 
@@ -47,9 +47,15 @@
     }
     KEY.forEach((row, y) => [...row].forEach((on, x) => on === "1" && block(x + 8, y + 6, "#FBBF24")));
   };
-  const art = () => { all(".edge").forEach(edge); all(".clouds").forEach(clouds); drawSeal(1); };
+  const art = () => { all(".edge").forEach(edge); all(".clouds").forEach(clouds); if (seal) drawSeal(1); };
   art(); let wide = innerWidth, later; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(later); later = setTimeout(art, 150); });
-  if (!calm) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); const from = performance.now(), go = t => { const k = Math.min(1, (t - from) / 900); drawSeal(k); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .6 }).observe(seal);
+  if (seal && !calm) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); const from = performance.now(), go = t => { const k = Math.min(1, (t - from) / 900); drawSeal(k); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .6 }).observe(seal);
+
+  // The chapter list marks the chapter being read
+  const chapters = all(".toc a").map(a => [a, $(a.hash)]);
+  const reading = () => { let now = null; for (const [a, part] of chapters) if (part.getBoundingClientRect().top < innerHeight * .4) now = a; if (scrollY + innerHeight > document.body.scrollHeight - 4) now = now && chapters.at(-1)[0]; chapters.forEach(([a]) => a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")); };
+  if (chapters.length) { addEventListener("scroll", reading, { passive: true }); reading(); }
+  if (!$("#map")) return;
 
   // ---- How IGRIS works ----
   const TEXT = { // for each case and step: what happens, what IGRIS records, what it decides

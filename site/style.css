@@ -33,7 +33,7 @@ code { font: .92em var(--mono); }
 
 /* Header: a ruler along its lower edge */
 header { position: fixed; inset: 0 0 auto; z-index: 20; transition: background .25s; }
-header.solid { background: rgba(5, 7, 13, .9); }
+header.solid, html:not(.js) header { background: rgba(5, 7, 13, .9); }
 .bar { display: flex; align-items: center; gap: 26px; height: 72px; position: relative; }
 .bar::after { content: ""; position: absolute; inset: auto 0 0; height: 8px; pointer-events: none; background:
   linear-gradient(var(--edge), var(--edge)) 0 100% / 100% 1px no-repeat,
@@ -178,6 +178,8 @@ dt { font: 500 11px/1.9 var(--mono); letter-spacing: .06em; color: var(--muted);
 .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 56px; margin-top: 36px; }
 .notes p { font-size: 16px; line-height: 1.55; color: #15233f; text-wrap: pretty; }
 .notes b { font-weight: 600; color: var(--ink); }
+
+.more { margin-top: 36px; }
 
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 72px; margin-top: 48px; }
 .sides h3 { padding-bottom: 16px; border-bottom: 1px solid var(--edge); }

@@ -213,7 +213,7 @@ If a task or setting changes after the first 5 runs, those runs are repeated.
 **What M7 will not show:** scripted attackers are written by us, one agent and model do not stand for all, and 50 clean runs still allow a true false-alarm rate of up to about 6%.
 
 ## After M7: public website and trailer
-**Status:** requested by the founder on 2026-12-31. A first version of the landing page is built in `site/` and waits for the founder's review; it is not published. The research page and the trailer are planned.
+**Status:** requested by the founder on 2026-12-31. First versions of the landing page and the research page are built in `site/` and wait for the founder's review; neither is published. The trailer is planned.
 
 A public landing page that explains IGRIS and the research behind it, in our own words. It is close in style to the Aegis site (ADR-017), with an original name mark, text, scenes, character and film. It is separate from the analyst console and is not an MVP requirement.
 
@@ -272,7 +272,7 @@ The full story, for readers who want more than the landing page:
 |---|---|---|
 | W1 | Write all text for both pages, with sources | Now, leaving gaps for M7 results |
 | W2 | Design mock-up of both pages; founder approves | After W1 |
-| W3 | Build both pages, without the film. Landing page: first version built | After W2 |
+| W3 | Build both pages, without the film. First versions of both are built | After W2 |
 | W4 | Add final results, then check every claim and link | After M7 |
 | W5 | Add the 3D scene. Built, at the top of the landing page | After W3 |
 | W6 | Make the trailer from the real demonstration | After M7 |

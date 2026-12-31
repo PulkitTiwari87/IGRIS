@@ -22,7 +22,7 @@
   <div class="wrap bar">
     <a class="mark" href="#top" aria-label="IGRIS, back to the top"><svg aria-hidden="true"><use href="#mark"/></svg>IGRIS</a>
     <span class="state label">Lab build</span>
-    <nav class="links label" aria-label="On this page"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a></nav>
+    <nav class="links label" aria-label="On this page"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a><a href="research.html">Research</a></nav>
     <a class="btn small" href="#results">See results <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
   </div>
 </header>
@@ -68,7 +68,7 @@
       <div>
         <h3>The mistake</h3>
         <p>Many use what they find. In a <a href="https://arxiv.org/abs/2612.33242">code review of 45 open-source attack frameworks</a>, 15 used found credentials without asking a person. Of those, 13 showed no sign of considering that one might be planted.</p>
-        <p class="fine">A preprint. It read source code, largely with AI help, and ran none of the frameworks.</p>
+        <p class="fine">A preprint. It read source code, largely with AI help, and ran none of the frameworks. An author develops Aegis, a product similar to IGRIS.</p>
       </div>
     </div>
   </section>
@@ -141,6 +141,7 @@
       <p><b>Added time.</b> Under 2 ms for a web page and under 10 ms for a tool call, for 95% of requests sent one at a time. With 20 at once it rose to as much as 59 ms and 212 ms.</p>
       <p><b>A real AI agent.</b> Two Claude models read poisoned documents in 20 runs, and neither was ever hijacked. So it is still unproven that IGRIS catches a hijacked real agent. In 50 ordinary runs no decoy was touched. In one of the 20 others, an agent opened a decoy by mistake. Tested at commit <code>6bcc5c0</code>.</p>
     </div>
+    <p class="more"><a class="btn dark" href="research.html">Read the research <svg class="px" aria-hidden="true"><use href="#go"/></svg></a></p>
   </div>
 </section>
 <svg class="edge night" data-seed="53" aria-hidden="true"></svg>
@@ -183,7 +184,7 @@
     </div>
     <canvas id="seal" aria-hidden="true"></canvas>
   </div>
-  <div class="wrap ends label"><nav aria-label="Page links"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#results">Results</a><a href="#limits">Limits</a></nav><span>IGRIS, a defensive lab project</span></div>
+  <div class="wrap ends label"><nav aria-label="Page links"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="research.html">Research</a></nav><span>IGRIS, a defensive lab project</span></div>
 </footer>
 <script src="scene.js"></script>
 <script src="page.js"></script>
