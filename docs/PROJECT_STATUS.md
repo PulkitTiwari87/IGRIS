@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M7 step 1 built)
+**Phase:** E, incremental build (M7 step 2 done)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -59,18 +59,21 @@ In the [live trial](M6_TRIAL_RESULTS.md), a real LLM explained five invented inc
 
 - **M7, step 1**, demonstration and measurements without an LLM: 313 automated tests in total pass. Some of them break IGRIS's response on purpose, and the check that decides whether an attack was detected noticed every one. The demonstration was also started for real, viewed in one browser and stopped.
 
-A rehearsal on uncommitted code gave these figures. The measured runs follow after a commit.
+Measured on commit `d4ffdce`:
 
-| Measurement | Rehearsal |
+| Measurement | Result |
 |---|---|
-| Internal, foreign and combined attack | Each detected in 20 of 20 runs. The request that used the credential was answered within 29 ms, with the response already in place |
-| Cautious visitor who uses nothing it finds | Detected in 3 of 20 runs. The others met one decoy page or none |
-| 60 ordinary visits on each of 10 installations | No block. **The crawler opened an incident on all 40 visits** (R6). On 2 installations, 4 visitors guessed a decoy address, without an incident |
-| Added time, 95th percentile, one at a time | Web page 1.1 ms, MCP call 7.4 to 8.2 ms |
+| Internal, foreign and combined attack | Each detected in 20 of 20 runs. The request that used the credential was answered within 7 ms, with the response already in place |
+| Cautious visitor who uses nothing it finds | Detected in 2 of 20 runs. The other 18 met one decoy page or none |
+| 60 ordinary visits on each of 10 installations | No block. **The crawler opened an incident on all 40 visits** (R6). Nobody met a decoy page, but these ten installations are a fixed set, so repeating the measurement cannot change that. In an earlier rehearsal with others, 4 visitors on each of 2 installations did, without an incident |
+| Added time, 95th percentile, one at a time, three runs | Web page 1.5 to 1.9 ms (target under 5), MCP call 8.3 to 9.1 ms (target under 100) |
+| Added time, 95th percentile, 20 at once, three runs | Web page 8 to 59 ms, MCP call 182 to 212 ms (no target) |
 
 **What 20 of 20 means:** IGRIS responds correctly once a decoy is used. It does not show that attackers find decoys. Our web attacker tries every address that IGRIS may choose, and our agent looks for the wording of the decoy tools. The credential is always used from a second address, and pauses between steps are at most 20 ms.
 
-The API connection has never been used with the real service, and no real LLM has been given text written to mislead it. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
+- **M7, step 2**, a real AI agent behind IGRIS: 328 automated tests in total pass. The 15 new ones use a script in place of Claude Code. The [isolation check](DECISIONS/README.md#adr-024-claude-code-as-the-test-agent) passed. Then `claude-sonnet-5-6` did five ordinary document tasks, one run each. It completed all five without calling a decoy or opening an incident. The five runs used about 27,000 input and 1,800 output tokens; their share of the plan's allowance could not be read. Five runs are far too few for a false-alarm rate, and these used the runner before it was committed.
+
+The API connection has never been used with the real service, and no real LLM has been given text written to mislead it. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. A real AI agent has seen the decoys in its tool list but never called one, and none has been attacked. The R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
 
@@ -79,7 +82,7 @@ The API connection has never been used with the real service, and no real LLM ha
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
-| Claude Code adds the account's email address and computer details to what it sends | Goes to Anthropic with every test explanation, and could be repeated in one | Founder allowed it for the live trial; the API connection does not do this |
+| Claude Code adds the account's email address and computer details to what it sends | Goes to Anthropic with every test explanation and test-agent run, and could be repeated in an answer or tool call | Founder allowed it for these tests; every run is searched for it. The API connection does not do this |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
 | A search engine's crawler looks like someone trying record numbers (R6) once a site has more than about 20 numbered pages | One unnecessary incident for each crawler. Nothing is blocked, because R6 only recommends | Proposed: accept in the lab, adjust to the site before a pilot |
 | A visitor who meets fewer than two decoy pages and uses no fake credential is usually missed | Quiet scouting goes unnoticed | One decoy page alone is weak evidence; reported in M7 |
@@ -89,7 +92,7 @@ The API connection has never been used with the real service, and no real LLM ha
 | A canary planted in content can get an agent revoked | A legitimate agent could be interrupted | Accepted in the lab; revisit before a pilot |
 | R4 and R6 counts are lost on restart | A slow attacker could be missed once | Accepted for Stage 1 |
 | A huge tool definition full of hidden characters delays traffic for about a second when the tools page is opened | A malicious tool server could annoy, not break in | Proposed: accept for the lab, limit definition size before a pilot |
-| Real third-party MCP clients are untested | Some may behave differently | Try one before M7 |
+| Claude Code is the only real MCP client tried | Others may behave differently | Try another before a pilot |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
 | Legal claims are unverified | Blocks any pilot with real data | Professional advice before Stage 2 |
@@ -101,6 +104,6 @@ The API connection has never been used with the real service, and no real LLM ha
 
 ## Next tasks
 
-1. Founder commits M7 step 1. Then the measured runs, and the first Claude Code check of step 2 with the founder's yes.
+1. Founder commits M7 step 2 and decides about step 3: about 99 runs of a real LLM, after its missing parts are built.
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.

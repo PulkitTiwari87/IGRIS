@@ -136,7 +136,7 @@ Until M5, tools are approved with a small command-line command.
 4. A live trial through Claude Code with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text. The API connection is tested against a fake server, and with a few real calls before release.
 
 ### M7: Full demonstration and measurement
-**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and rehearsed. Its measured runs wait for a commit.
+**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and measured. Step 2 is done: the test agent is isolated and did five ordinary tasks. Step 3 needs the founder's yes.
 
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets
 **Done when:**
@@ -176,7 +176,7 @@ A run also fails if anyone else is revoked or blocked. These scripts are built t
 **Build order:**
 1. The demonstration, the scripted attacks, the web visits and the speed measurement. No LLM.
 2. *With the founder's yes:* one harmless run to prove the test agent's isolation, then 5 ordinary runs. Report how much of the plan's allowance they used.
-3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total.
+3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total. **Proposed change, not yet approved:** 99 runs. The first five are then repeated, because they used the runner before it was committed. The runner first needs its missing parts: runs without decoys, poisoned documents and the explainer runs. They are built and tested without an LLM.
 4. The founder reads a sample of explanations and marks unsupported claims, missing key events and overconfident wording. The same model wrote and checked them in M6, so a person has to do this.
 5. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes.
 6. One results document. It names the commit, so the founder commits before the measured runs.

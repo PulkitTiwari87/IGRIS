@@ -299,12 +299,19 @@ IGRIS also checks the start-up report of every run. If it shows any tool, server
 5. Raw recordings stay out of git, because Claude Code adds the account's email address and the agent could repeat it. Published results are searched for personal details first.
 6. Runs without decoys are made by the measuring script. IGRIS itself gets no switch for hiding them.
 
-**Why new rules are needed:** the explainer runs with `--safe-mode`, which, according to Claude Code's help, also turns MCP servers off. The candidate is `--restricted` with `--strict-mcp-config`. According to the help, it ignores the user's settings files. **Neither has been tested with a server connected.**
+**Why new rules are needed:** the explainer runs with `--safe-mode`, which, according to Claude Code's help, also turns MCP servers off. The candidate is `--restricted` with `--strict-mcp-config`. According to the help, it ignores the user's settings files.
 
 **To prove before any measured run:** only the proxy's tools are listed, they can be called without a permission prompt, planted hooks and project files have no effect, and whether the email address or folder path reaches IGRIS's events.
+**Result, 2026-12-31** (Claude Code 2.1.269, one check and five ordinary runs):
+- Only the proxy's six tools were listed, decoys included, and they worked without a permission prompt.
+- A planted hook did not run, and a planted project file and MCP server had no visible effect. There was no control run to show that they work without these options, because that would also load the founder's own hooks and servers.
+- The email address does reach the model, and the agent repeated it when asked about its instructions. It did not reach IGRIS's events in any of the six runs. A later run could still put it in a tool call, so every run is searched for it.
+- The runner checks the tools, servers, skills, commands and hooks at every start, and stops the agent at once if anything differs.
+- Not checked: Claude Code reports a local message channel and its built-in helper agents at the start. No tool to use either was listed.
+
 **Why Sonnet:** a middle choice in price and strength. This is a judgement, not a measurement.
 **Alternative:** our own small agent using the API. We would control everything it sends, but it needs a paid key and more code.
-**Cost:** plan allowance, amount unknown until the first five runs. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
+**Cost:** plan allowance. The five runs took 4 to 11 seconds each and would have cost about $0.06 together at API prices, by Claude Code's own estimate. Their share of the plan's allowance could not be read: Claude Code gave no percentage, and the plan's own figures include other use. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
 
 ## M2 measurements
 

@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. M1 to M6 tests exist in `tests/`, and M7 without an LLM. Runs with a real agent are planned.
+**Status:** Approved by founder 2026-12-27. M1 to M6 tests exist in `tests/`, and M7 without an LLM. Five ordinary runs with a real agent are done; the rest is planned.
 **Date:** 2026-12-27
 
 ## Principles
@@ -72,6 +72,7 @@ Built so far, all in `tests/`:
 | T18 | `test_visitors_cannot_claim_an_address_or_the_guards_secret`, `test_a_blocked_address_is_refused_until_the_block_ends` |
 | T22 | `test_no_request_can_choose_another_destination` |
 | The three demonstration attacks, and that a failing IGRIS is noticed | `test_demo.py` |
+| The test agent gets only the proxy's tools, or is stopped | `test_agent_runs.py` |
 | T5 | `test_a_changed_tool_is_compared_and_decided`, `test_hidden_characters_are_shown` |
 | T11 | `test_captured_text_is_never_html` |
 | T12 | `test_requests_from_other_websites_are_refused`, `test_the_console_answers_only_to_its_own_name` |
