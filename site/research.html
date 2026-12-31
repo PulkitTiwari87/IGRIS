@@ -164,12 +164,16 @@
         <div class="run"><h4>Attack from outside</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
         <div class="run"><h4>Both at once</h4><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
         <div class="run"><h4>A cautious visitor who uses nothing it finds</h4><div class="cells" data-of="20" data-hit="2"></div><p><b>2 of 20</b> detected, 18 missed</p></div>
+        <div class="run"><h4>The same visitor, after we changed the rules</h4><div class="cells many" data-of="200" data-hit="193"></div><p><b>193 of 200</b> detected, 7 missed</p></div>
+        <div class="run"><h4>New rules, with a public list of addresses that we did not read first</h4><div class="cells many" data-of="200" data-hit="138"></div><p><b>138 of 200</b> detected, 62 missed</p></div>
         <div class="run"><h4>A search crawler, which is harmless</h4><div class="cells false" data-of="40" data-hit="40"></div><p><b>40 of 40</b> false alarms, none blocked</p></div>
-        <p class="stamp">Version <code>d4ffdce</code>.<span class="squares"> Each square is one run or visit.</span></p>
+        <p class="stamp">Version <code>d4ffdce</code>. The rows with 200 visitors were measured on 31 December 2026 with the new rules, before that version had a commit number.<span class="squares"> Each square is one run or visit.</span></p>
       </div>
       <p>In the first three rows, the request that used the fake credential was answered within 7 ms, and by then the response was already in place. This shows that IGRIS responds correctly <em>once a decoy is used</em>. The rows say nothing about how often an attacker finds one, because our scripts were written to look for them.</p>
-      <p>The last two rows are the weak spots. A visitor who looks around and touches little is usually missed. And a crawler that reads numbered pages in order looks like someone stepping through records. No block followed in any of the 600 ordinary visits, crawler included.</p>
-      <p>Nobody in those 600 visits met a decoy page. That is partly luck of the setup: they covered ten fixed installations of IGRIS. In an earlier rehearsal with others, some ordinary visitors did open a decoy page on two of them. No alarm followed.</p>
+      <p>The cautious visitor was the weak spot. It looks around, touches little and uses nothing, and the first version missed it 18 times out of 20. So we changed the rules. IGRIS now places more decoys, reacts sooner when one hands out a credential, and notices when someone keeps guessing sensitive addresses that do not exist. The answer is still only a suggestion to block; a person decides.</p>
+      <p>To compare fairly, we ran the old rules again with 200 visitors. They caught 41 with our own list of addresses and none with a public list. The new rules caught 193 and 138. The second figure says more, because we wrote the rules without reading that list. It is a well-known list, though, so the test is not fully independent. And 62 of 200 still went unseen.</p>
+      <p>The crawler is still a false alarm. It reads numbered pages in order, which looks like someone stepping through records.</p>
+      <p>We also sent 1,000 ordinary visits through the new rules, including people who mistype an address, follow an old link or look for the staff page. Of these visitors, 65 met a decoy page. Only the crawler caused alarms, and nobody was blocked. We wrote these visitors ourselves, so real ones may behave differently.</p>
 
       <h3>A real AI agent</h3>
       <p>We put Claude Code, an AI agent made by Anthropic, behind IGRIS and gave it short office tasks.</p>

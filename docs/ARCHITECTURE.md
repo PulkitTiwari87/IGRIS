@@ -89,13 +89,13 @@ To limit storage during floods, repeated refusals from one address are saved as 
 | R1 | A decoy tool is called | Medium confidence. Recommend revocation and wait for approval |
 | R2 | A canary value appears in a monitored call | High confidence. Revoke the test token automatically |
 | R3 | An approved tool's definition changes | Block the tool until reviewed |
-| R4 | One address visits two different decoy web paths within 10 minutes | Medium confidence. Recommend a temporary block. A single visit is only recorded |
+| R4 | Within 10 minutes, one address visits a decoy config file or API route, visits any two decoy pages, or asks for three different sensitive addresses that do not exist | Medium confidence. Recommend a temporary block. A visit to decoy admin pages alone is only recorded, because staff look for those too |
 | R5 | A canary value appears in a web login form or authorization header | High confidence. Block that address for 15 minutes automatically, within the cap |
 | R6 | One address exceeds a limit for request bursts, step-by-step record lookups or repeated failures | Medium confidence. Recommend a temporary block |
 
 R4 to R6 limits are settings and starting guesses, to be adjusted after measurement. R6 follows behaviours listed in the [FBI advisory on ARTEX](https://www.ic3.gov/csa/2026/261113.pdf).
 
-R1 followed by R2 for the same agent updates one incident instead of opening two. R4 or R6 followed by R5 for the same address works the same way. Details of counting and grouping: [ADR-021](DECISIONS/README.md).
+R1 followed by R2 for the same agent updates one incident instead of opening two. R4 or R6 followed by R5 for the same address works the same way. Details of counting and grouping: [ADR-021 and ADR-025](DECISIONS/README.md).
 
 **Other parties:** the address or agent that *received* a reused canary is shown in the incident. It is never blocked or revoked automatically.
 

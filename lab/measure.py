@@ -27,6 +27,8 @@ from lab import attacks
 VISITS = [  # who, how many, and whether they share one address
     (attacks.shopper, 20, False), (attacks.customer, 10, False), (attacks.forgetful, 8, False),
     (attacks.curious, 4, False), (attacks.crawler, 4, False), (attacks.customer, 14, True),
+    (attacks.mistyper, 8, False), (attacks.old_links, 8, False), (attacks.staff, 8, False),
+    (attacks.browser, 8, False), (attacks.integrator, 8, False),
 ]
 CATALOGUE = {n: f"Product {n}" for n in range(1, 41)}  # large enough for the rule about record numbers to matter
 
@@ -46,7 +48,7 @@ async def measure_attacks(runs: int, kinds) -> dict:
         for seed in range(runs):
             async with _lab(seed=f"{kind.__name__}-{seed}") as lab:
                 try:
-                    if kind is attacks.cautious:
+                    if kind in (attacks.cautious, attacks.unseen):
                         found, decoys = await kind(lab)
                         outcome_problems = [] if found else [f"missed; visited {decoys} decoy pages"]
                     else:
@@ -144,7 +146,7 @@ def _version() -> str:
 
 
 def main():
-    kinds = {k.__name__: k for k in (attacks.internal, attacks.foreign, attacks.combined, attacks.cautious)}
+    kinds = {k.__name__: k for k in (attacks.internal, attacks.foreign, attacks.combined, attacks.cautious, attacks.unseen)}
     parser = argparse.ArgumentParser(prog="lab.measure", description=__doc__.partition("\n")[0])
     parser.add_argument("what", choices=["attacks", "web", "speed"])
     parser.add_argument("--runs", type=int, default=20, help="runs of each attack")

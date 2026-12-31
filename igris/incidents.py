@@ -18,7 +18,7 @@ RULES = {
     "R1": "a decoy tool was called",
     "R2": "a canary was used in a tool call",
     "R3": "an approved tool's definition changed",
-    "R4": "two different decoy pages were visited",
+    "R4": "hidden pages were probed",
     "R5": "a canary was used to log in to the web app",
     "R6": "automated hostile behaviour",
 }

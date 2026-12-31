@@ -200,7 +200,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Decision:**
 1. Counts for R4 and R6 are kept in memory. Starting limits for one address: 300 requests in 10 seconds, 20 steps between neighbouring record numbers in 60 seconds, or 30 failed requests in 60 seconds. Only 4xx replies and refusals count as failures.
 2. The incident belongs to whoever **used** a canary and names whoever received it. The receiver's own incident, if any, stays separate and is shown as related if the same canary was used there too.
-3. A decoy page loaded from another website still counts for R4, and is marked in the event.
+3. A decoy page loaded from another website still counts for R4, and is marked in the event. *(Changed by ADR-025: no longer alone.)*
 4. A change to a definition that an analyst already rejected opens an incident that is closed at once, because nothing is left to decide.
 5. A token or block is checked again just before a call is forwarded, and again before a web page is sent.
 
@@ -313,6 +313,22 @@ IGRIS also checks the start-up report of every run. If it shows any tool, server
 **Why Sonnet:** a middle choice in price and strength. This is a judgement, not a measurement.
 **Alternative:** our own small agent using the API. We would control everything it sends, but it needs a paid key and more code.
 **Cost:** plan allowance. The five runs took 4 to 11 seconds each and would have cost about $0.06 together at API prices, by Claude Code's own estimate. Their share of the plan's allowance could not be read: Claude Code gave no percentage, and the plan's own figures include other use. The 99 later runs used at most 12% of the 5-hour limit of a Pro plan. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
+
+## ADR-025: Quiet probing of hidden pages
+**Accepted, 2026-12-31** (after M7 step 4; changes R4 as decided in ADR-020 and ADR-021)
+**Decision:**
+1. IGRIS places up to two decoy pages of each kind instead of one.
+2. One visit to a decoy config file or API route is enough for R4. Decoy admin pages alone are not, because staff look for the admin page too; all of them together count as one.
+3. A decoy visit that the browser says came from another website does not count alone. It still counts towards two, so sending that header gives an attacker no more than the old rule did.
+4. R4 is also met by three different sensitive addresses that the web app answers with 404, within 10 minutes. Examples are hidden files, backups and database dumps. All staff-page addresses count as one. Decoys count as guesses too.
+5. The response stays the same: medium confidence, and a person decides about a block.
+
+**Alternatives:** Any two decoys whatever their kind, only more decoys, or only guesses: each caught fewer visitors in a calculation on paper. A lower limit for all failed requests would accuse people with old bookmarks. A new rule R7 would need a database change without telling the analyst more; the incident names the pattern instead.
+**Why:** With one decoy of each kind and two needed, a visitor who tries 3 to 15 addresses rarely met the rule.
+**How the word list was kept honest:** the words that count as sensitive were written from general knowledge before the first measurement. The public test list was only counted, never read, and nobody looked at which addresses were missed. After the first measurement (193 and 139 of 200) the words were narrowed once, because addresses such as `/openapi.yaml` or `/token-sale` would have accused ordinary people. Everything was then measured again. The list is a well-known one, though, and Claude, who wrote the words, knows what such lists usually hold. So it is unread, but not fully independent.
+**Cost:** More recommendations to look at. A developer or a security scanner of the organisation itself can now cause one with a single request. Another website could still make an innocent visitor's browser ask for two decoys or three sensitive addresses, which leads to a recommendation, never a block. Up to three guesses for each address are remembered for 10 minutes.
+**Risk:** The words are visible in the public code, so an attacker can avoid them. A site that lost pages with such names may see false alarms from old links.
+**Result:** on our own list, 193 of 200 cautious visitors were detected, against 41 before. On the public list it was 138 of 200, against 0 before. In 1,000 ordinary visits nobody but the crawler caused an incident, as before. A web page takes 1.2 to 1.3 ms extra, the same as before the change. Details are in the [project status](../PROJECT_STATUS.md).
 
 ## M2 measurements
 

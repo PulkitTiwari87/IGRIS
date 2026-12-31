@@ -462,9 +462,17 @@ async def test_an_automatic_block_can_be_undone_from_the_main_screen(c, w):
         await visitor.post("/login", data={"user": "a", "password": value})
         assert (await visitor.get("/")).status_code == 403
         page = (await c.get("/")).text
-        assert "A canary was used to log in to the web app" in page and "more min" in page
+        assert "Hidden pages were probed, then a canary was used to log in to the web app" in page and "more min" in page
         assert (await c.send(re.search(r'action="(/blocks/\d+/undo)"', page)[1])).status_code == 303
         assert (await visitor.get("/")).status_code == 200
+
+
+async def test_an_incident_names_the_guesses_behind_it(c, w):
+    async with w.visitor("127.0.0.2") as visitor:
+        for path in ("/.git/config", "/backup.zip", "/phpinfo.php"):
+            await visitor.get(path)
+    page = (await c.get("/incidents/1")).text
+    assert "Hidden pages were probed" in page and "guesses of sensitive addresses" in page
 
 
 async def test_a_rejection_needs_a_note(c, w):

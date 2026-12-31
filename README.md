@@ -49,7 +49,7 @@ Put two random secrets in `.env`, as the file explains. Then start each of these
 - **Web guard:** open `http://127.0.0.1:8300`. Opening the web app directly on port 8001 is refused.
 - **MCP proxy:** agents connect to `http://127.0.0.1:8100/mcp` with a token created in the console.
 - **Tools:** they stay hidden until approved in the console.
-- **Decoys:** three decoy tools are always listed among the approved ones, and `serve` prints the three decoy pages it placed. Any request carrying a fake credential from a decoy is stopped.
+- **Decoys:** three decoy tools are always listed among the approved ones, and `serve` prints the decoy pages it placed, normally six. Any request carrying a fake credential from a decoy is stopped.
 - **Console:** set a password once with `python -m igris password`, then open `http://igris.localhost:8200`. Review incidents, approve tools, create agents and undo blocks there.
 
 The same decisions work from the command line. See `python -m igris --help`.

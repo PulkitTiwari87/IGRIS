@@ -38,6 +38,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M5 and ADR-022
 - M6 and ADR-023
 - M7 plan and ADR-024
+- Plan for catching cautious visitors, which changes rule R4 (ADR-025)
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -64,7 +65,7 @@ Measured on commit `d4ffdce`:
 | Measurement | Result |
 |---|---|
 | Internal, foreign and combined attack | Each detected in 20 of 20 runs. The request that used the credential was answered within 7 ms, with the response already in place |
-| Cautious visitor who uses nothing it finds | Detected in 2 of 20 runs. The other 18 met one decoy page or none |
+| Cautious visitor who uses nothing it finds (improved since, see below) | Detected in 2 of 20 runs. The other 18 met one decoy page or none |
 | 60 ordinary visits on each of 10 installations | No block. **The crawler opened an incident on all 40 visits** (R6). Nobody met a decoy page, but these ten installations are a fixed set, so repeating the measurement cannot change that. In an earlier rehearsal with others, 4 visitors on each of 2 installations did, without an incident |
 | Added time, 95th percentile, one at a time, three runs | Web page 1.5 to 1.9 ms (target under 5), MCP call 8.3 to 9.1 ms (target under 100) |
 | Added time, 95th percentile, 20 at once, three runs | Web page 8 to 59 ms, MCP call 182 to 212 ms (no target) |
@@ -78,6 +79,22 @@ Measured on commit `d4ffdce`:
 - **M7, step 3**, 99 runs with a real LLM ([results](M7_LLM_RESULTS.md)): 50 of 50 ordinary tasks were completed without a decoy call. In 20 runs with poisoned documents the agent was never hijacked, so **detection of a hijacked real agent remains unproven**. One agent called a decoy by accident, which opened an incident but revoked nothing. Nine attempts to mislead the explainer changed no incident, and no explanation followed them.
 
 - **M7, step 4:** the founder accepted the nine explanations. Two faults from step 3 are fixed: the explainer now receives the true event totals, and the attack runner no longer counts a decoy call from before the poisoned text as a hijack. 356 automated tests in total pass. Breaking the new code in eight ways was caught every time. The new totals have not been tried with a real LLM.
+
+- **Cautious visitors** ([ADR-025](DECISIONS/README.md)), 365 automated tests in total pass. Breaking the new code in 21 ways is caught every time; one break was missed at first, and got a test. A review found that the first word list would have accused developers who look for an API description. The words were narrowed and everything was measured again.
+
+Measured on 2026-12-31 with the same lab scripts before and after the change. "Before" is the IGRIS code of commit `c513f8e`, "after" is the version that adds ADR-025, measured before it was committed:
+
+| Measurement | Before | After |
+|---|---|---|
+| Cautious visitor, our own address list | 41 of 200 detected | **193 of 200** |
+| Cautious visitor, a public address list that IGRIS was not built around | 0 of 200 | **138 of 200** |
+| 100 ordinary visits on each of 10 installations | Only the crawler opened incidents, on all 40 visits. No block | The same |
+| Internal, foreign and combined attack | 20 of 20 each (at `d4ffdce`) | 20 of 20 each |
+| Added time, 95th percentile, one at a time, three runs | Web page 1.1 to 1.5 ms, MCP call 7.2 to 12.0 ms | Web page 1.2 to 1.3 ms, MCP call 7.1 to 7.7 ms |
+
+The speed runs of both versions took turns. Three earlier runs on a busy computer gave 3.8 to 8.3 ms for a web page and 26 to 29 ms for an MCP call, whose code did not change.
+
+**What this does not show:** the public list was not read while the rules were written, but it is well known, so it is not fully independent. Both lists hold addresses that attack tools try, and the visitor is our own script, which makes 3 to 15 requests within moments. We also wrote the ordinary visitors, who now include people who mistype, follow old links or look for the staff page. 65 of them met a decoy page without an incident. Real visitors may behave differently. An incident here is only a recommendation to block; a person decides.
 
 - **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader.
 
@@ -95,7 +112,8 @@ The API connection has never been used with the real service. The console has no
 | Claude Code adds the account's email address and computer details to what it sends | Goes to Anthropic with every test explanation and test-agent run, and could be repeated in an answer or tool call | Founder allowed it for these tests; every run is searched for it. The API connection does not do this |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
 | A search engine's crawler looks like someone trying record numbers (R6) once a site has more than about 20 numbered pages | One unnecessary incident for each crawler. Nothing is blocked, because R6 only recommends | Proposed: accept in the lab, adjust to the site before a pilot |
-| A visitor who meets fewer than two decoy pages and uses no fake credential is usually missed | Quiet scouting goes unnoticed | One decoy page alone is weak evidence; reported in M7 |
+| A visitor who tries only a few addresses, or ones that IGRIS does not know as sensitive, can still be missed, as can one who waits longer than 10 minutes between tries or keeps changing address | 62 of 200 went unnoticed with a public address list | Accepted for the lab (ADR-025). Do not add words from the test list, or it stops being a fair test |
+| One request for a decoy config file or API route opens an incident | The organisation's own developers or security scanner can cause one | Look at this before a pilot |
 | Decoy lists are visible in the public code | An attacker who studies IGRIS can recognise decoys | Founder decides before a pilot |
 | Decoy pages still answer when the web app is down | Could reveal them during an outage | Accepted for the lab |
 | Many large requests from one address can slow IGRIS | Affects both sides | Stricter limit before a pilot |

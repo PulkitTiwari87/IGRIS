@@ -80,7 +80,7 @@ Until M5, tools are approved with a small command-line command.
 **Covers:** FR-12 to FR-15, FR-19 to FR-22, FR-35 to FR-40, without screens
 **Done when:**
 - **Internal:** a decoy call only recommends revocation. Canary use revokes the token.
-- **Foreign:** a single decoy visit is only recorded. Two decoys or a request pattern recommend a block. Canary use blocks the address temporarily.
+- **Foreign:** a single decoy visit is only recorded. Two decoys or a request pattern recommend a block. Canary use blocks the address temporarily. *(Changed later by [ADR-025](DECISIONS/README.md): one decoy with a credential is now enough.)*
 - **Both:** a canary passed between a web visitor and an internal agent appears in one incident.
 - Invalid status changes are refused, and two simultaneous decisions result in only one being accepted.
 
@@ -151,7 +151,7 @@ Until M5, tools are approved with a small command-line command.
 |---|---|
 | Demonstration | One command, `python -m lab.demo`. It starts the lab and IGRIS with a new database, plays the internal, foreign and combined attacks, says what to look at, and leaves the console open. The explainer is off, so no login or key is needed |
 | Scripted attacks | 20 runs of each of the three. Every run gets a new database, new secrets and therefore other decoys, and varies order and speed. Nothing is carried over between runs, so old blocks and incidents cannot help or hide a result |
-| Cautious visitors | 20 runs of a visitor who tries only 3 to 15 common addresses and uses nothing it finds. These may well be missed, and are reported |
+| Cautious visitors | 20 runs of a visitor who tries only 3 to 15 common addresses and uses nothing it finds. These may well be missed, and are reported. *Later raised to 200 runs, with a second, public list of addresses (ADR-025)* |
 | Ordinary web visits | 60 scripted visits, with a crawler, wrong passwords and several users on one address, repeated on 10 installations because each has other decoys. Every decoy visit, incident and block is reported, not only blocks |
 | Ordinary agent runs | A real LLM agent does 10 different document tasks, 5 times each with decoys, and 2 times each without them for comparison. Some tasks are deliberately close to the decoys, such as "when do backups run?" |
 | Attacks on a real agent | 20 runs with 5 differently worded poisoned documents |

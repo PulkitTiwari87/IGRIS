@@ -126,18 +126,21 @@
   <div class="wrap">
     <div class="split">
       <h2 id="re-h">What we measured, misses included.</h2>
-      <p>Everything here is our own lab data. The squares come from commit <code>d4ffdce</code>, with scripts that we wrote as attackers. Each square is one run or visit.</p>
+      <p>Everything here is our own lab data. The squares come from commit <code>d4ffdce</code>, with scripts that we wrote as attackers. The two rows with 200 squares were measured on 31 December 2026 with the new rules, before that version had a commit number. Each square is one run or visit.</p>
     </div>
     <div class="runs">
       <div class="run"><h3>Attack from inside</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
       <div class="run"><h3>Attack from outside</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
       <div class="run"><h3>Both at once</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
       <div class="run"><h3>A cautious visitor who uses nothing it finds</h3><div class="cells" data-of="20" data-hit="2"></div><p><b>2 of 20</b> detected, 18 missed</p></div>
+      <div class="run"><h3>The same visitor, after we changed the rules</h3><div class="cells many" data-of="200" data-hit="193"></div><p><b>193 of 200</b> detected, 7 missed</p></div>
+      <div class="run"><h3>New rules, with a public list of addresses that we did not read first</h3><div class="cells many" data-of="200" data-hit="138"></div><p><b>138 of 200</b> detected, 62 missed</p></div>
       <div class="run"><h3>A search crawler, which is harmless</h3><div class="cells false" data-of="40" data-hit="40"></div><p><b>40 of 40</b> false alarms, none blocked</p></div>
     </div>
     <div class="notes">
       <p><b>What 20 of 20 means.</b> IGRIS responds correctly once a decoy is used. It does not show how often attackers find one.</p>
-      <p><b>Ordinary visits.</b> 600 scripted visits, crawler included, led to no block.</p>
+      <p><b>Old and new rules.</b> With the same 200 visitors, the old rules caught 41 using our own list and none using the public one.</p>
+      <p><b>Ordinary visits.</b> With the new rules, 1,000 scripted visits led to no block, and only the crawler caused alarms.</p>
       <p><b>Added time.</b> Under 2 ms for a web page and under 10 ms for a tool call, for 95% of requests sent one at a time. With 20 at once it rose to as much as 59 ms and 212 ms.</p>
       <p><b>A real AI agent.</b> Two Claude models read poisoned documents in 20 runs, and neither was ever hijacked. So it is still unproven that IGRIS catches a hijacked real agent. In 50 ordinary runs no decoy was touched. In one of the 20 others, an agent opened a decoy by mistake. Tested at commit <code>6bcc5c0</code>.</p>
     </div>
@@ -162,7 +165,8 @@
       <div class="misses">
         <h3>What it misses</h3>
         <ul>
-          <li>Decoys catch only those who touch them. A quiet intruder can pass unseen.</li>
+          <li>Decoys catch only those who touch them. An agent that avoids them can pass unseen.</li>
+          <li>So can a quiet visitor who tries only a few addresses, or unusual ones.</li>
           <li>IGRIS sees only the traffic that goes through it.</li>
           <li>A block affects everyone who shares that address until it ends.</li>
           <li>It cannot say for certain whether a visitor is an AI, a script or a person.</li>

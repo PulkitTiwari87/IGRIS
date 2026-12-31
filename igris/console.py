@@ -360,7 +360,7 @@ class Console:
             explanation=json.loads(incident["explanation"]) if incident["explanation"] else None, newest=newest(events),
             can_explain=self.explainer.ask is not None,
             token=self._token_state(agent) if agent else "", minutes=self._settings.block_limits.minutes,
-            patterns=[e["data"]["pattern"] for e in events if "R6" == e["data"].get("rule") and "pattern" in e["data"]],
+            patterns=[e["data"]["pattern"] for e in events if e["data"].get("rule") in ("R4", "R6") and "pattern" in e["data"]],
         )
 
     def _token_state(self, agent) -> str:

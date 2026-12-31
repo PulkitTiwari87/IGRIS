@@ -100,8 +100,8 @@ The web side adds one more boundary:
 | Tool definition changed | High that it changed; intent unknown | Block that tool until reviewed |
 | Canary credential used in a monitored call | High | Revoke the test token automatically, then notify |
 
-| One decoy web path visited | None | Record only |
-| Two decoy web paths visited, or a request-pattern limit exceeded | Medium | Open incident, recommend a temporary block, wait for a person |
+| Only decoy admin pages visited, or one decoy loaded from another website | None | Record only |
+| A decoy config file or API route visited, any two decoy pages, three guesses of sensitive addresses, or a request-pattern limit exceeded | Medium | Open incident, recommend a temporary block, wait for a person |
 | Canary used in a web login or authorization header | High | Block that address for 15 minutes, within the cap, then notify |
 
 Automatic revocation applies only to test tokens issued by IGRIS. Every other revocation needs a person.
@@ -111,7 +111,7 @@ Automatic revocation applies only to test tokens issued by IGRIS. Every other re
 - Agents that act outside the proxy, for example through a shell or direct API call
 - Hijacked agents that never touch a decoy, change a definition or use the canary credential
 - A canary credential used outside a monitored call, or encoded so that matching fails
-- Foreign agents that avoid decoys and stay under the request limits
+- Foreign agents that avoid decoys and stay under the limits, for example by trying only one or two sensitive addresses, addresses that IGRIS does not know as sensitive, or by waiting more than 10 minutes between tries
 - An attacker using a new address for each step without reusing a canary
 - Slow misuse of tools the agent is allowed to use
 - Certain cause: the timeline shows what came before, not what was in the model's reasoning

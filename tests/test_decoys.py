@@ -345,14 +345,14 @@ async def test_another_website_cannot_make_a_visitor_look_guilty(w, headers):
 
 async def test_decoys_move_away_from_real_pages(w, tmp_path):
     first_choice = {kind: paths[0] for kind, paths in web_paths(APP_SECRET).items()}
-    assert {kind: path for path, kind in w.guard.decoys.items()} == first_choice
+    assert set(first_choice.values()) <= set(w.guard.decoys) and sorted(w.guard.decoys.values()) == sorted([ADMIN, API, CONFIG] * 2)
 
     async def page(request):
         return PlainTextResponse("a real page")
 
     w.app._app = Starlette(routes=[Route(path, page) for path in first_choice.values()])
     await w.guard.choose_decoys()
-    assert set(first_choice.values()).isdisjoint(w.guard.decoys) and len(w.guard.decoys) == 3
+    assert set(first_choice.values()).isdisjoint(w.guard.decoys) and len(w.guard.decoys) == 6
     async with w.visitor() as visitor:
         assert (await visitor.get(first_choice[ADMIN])).text == "a real page"
 

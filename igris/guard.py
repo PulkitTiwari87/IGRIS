@@ -24,6 +24,7 @@ from igris.settings import CONSOLE_HOST, Settings
 log = logging.getLogger("igris")
 
 SECRET_HEADER = b"x-igris-guard"
+PAGES_OF_EACH_KIND = 2  # fewer if the web app uses most of the possible paths
 METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}  # not TRACE, which would echo our secret
 HOP_BY_HOP = {
     b"connection", b"keep-alive", b"proxy-authenticate", b"proxy-authorization", b"proxy-connection", b"te",
@@ -65,10 +66,11 @@ class WebGuard:
         await self._transport.aclose()
 
     async def choose_decoys(self):
-        """Places each decoy on a path that the web app does not use, by asking the app."""
+        """Places the decoys on paths that the web app does not use, by asking the app."""
         chosen = {}
         with anyio.fail_after(min(2, self._settings.timeout)):
             for kind, paths in web_paths(self._settings.app_secret).items():
+                placed = 0
                 for path in paths:
                     ask = {"method": "GET", "headers": []}
                     status, headers, _ = await self._forward(ask, path.encode(), b"", b"", "127.0.0.1")
@@ -76,8 +78,10 @@ class WebGuard:
                         raise ConnectionError(f"the web app answered {status}")
                     if status == 404:
                         chosen[path] = kind
-                        break
-                else:
+                        placed += 1
+                        if placed == PAGES_OF_EACH_KIND:
+                            break
+                if not placed:
                     raise NoFreePath(f"the web app uses every possible path for a decoy {kind}")
         self._usual_headers = [(name, value) for name, value in headers if name not in ABOUT_ONE_PAGE]
         self.decoys = chosen
@@ -136,7 +140,7 @@ class WebGuard:
             return (unquote_to_bytes(raw) if found else raw).decode("latin-1")
 
         another_site = self._from_another_site(scope)
-        self.patterns.visited(source, path, query, decoy)
+        self.patterns.visited(source, path, query, decoy, another_site=another_site)
         with store.transaction(self._db):
             # The body, cookies and authorization header are never saved.
             request = add_event(
@@ -176,6 +180,8 @@ class WebGuard:
         )
         if 400 <= status < 500:  # not 5xx: a broken web app is not the visitor's doing
             self.patterns.failed(source)
+            if status == 404:  # any other reply may mean that the page exists
+                self.patterns.missing(source, path)
             self._check_patterns(source, request)
         if active_block(self._db, source):  # since the request was forwarded
             return await refuse(403, "Forbidden", "blocked")

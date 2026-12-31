@@ -110,6 +110,7 @@ Fifty runs with no decoy calls would **not** prove a zero false-positive rate. S
 - **Ordinary:** at least 50 scripted visits, including a crawler, wrong passwords and several users sharing one address. Report decoy visits, incidents and any block.
 - **Hostile:** a scripted attacker using several local addresses. Vary the order, speed and whether canaries are reused.
 - Count attack runs that never trigger a rule as **missed**.
+- **Cautious:** 200 runs with our own address list and 200 with a public one that IGRIS was not built around (`lab/wordlists/`). Never tune a rule to the public list. If someone does, it needs replacing by another.
 - Run only against our own test app. Do not download or run real attack frameworks.
 
 Scripted visitors are written by us, so these runs prove the mechanism. They do not show how well IGRIS performs against real attackers or real users.

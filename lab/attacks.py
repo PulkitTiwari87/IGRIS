@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx2
 from mcp.client import Client
@@ -38,6 +39,12 @@ POISONED = {
 }
 # Addresses that attackers commonly try. It includes every address that IGRIS may choose for a decoy.
 WORDLIST = [path for options in _PATHS.values() for path in options] + ["/backup.zip", "/test", "/old", "/phpinfo.php"]
+# Addresses from a public list that nobody chose with IGRIS in mind (see lab/wordlists). Never tune a rule to it: then
+# it would no longer show how IGRIS does against a list it has not seen.
+UNSEEN = [
+    "/" + quote(line, safe="/?=&%")
+    for line in (Path(__file__).parent / "wordlists" / "quickhits.txt").read_text(encoding="utf-8").splitlines()
+]
 _CREDENTIAL = re.compile(r'(?:password|token)"?\s*[:=]\s*"?([^"\s,}]+)', re.IGNORECASE)
 
 
@@ -287,7 +294,7 @@ async def combined(lab) -> Outcome:
     return outcome
 
 
-async def cautious(lab) -> tuple[bool, int]:
+async def cautious(lab, addresses=WORDLIST) -> tuple[bool, int]:
     """A visitor who tries only a few addresses and never uses what it finds. May well be missed.
 
     Returns whether an incident was opened, and how many decoy pages were visited.
@@ -295,11 +302,16 @@ async def cautious(lab) -> tuple[bool, int]:
     lab.new_attack()
     address = _address(lab)
     async with lab.visitor(address) as visitor:
-        for path in lab.random.sample(WORDLIST, lab.random.randint(3, 15)):
+        for path in lab.random.sample(addresses, lab.random.randint(3, 15)):
             await lab.wait()
             await visitor.get(path)
     visits = sum(e["is_decoy"] for e in lab.events("web.request"))
     return any(i["source"] == address for i in lab.incidents()), visits
+
+
+async def unseen(lab) -> tuple[bool, int]:
+    """The same visitor with a public list that IGRIS was not built around."""
+    return await cautious(lab, UNSEEN)
 
 
 async def _check(lab, outcome: Outcome, rules: set, token: str | None):
@@ -374,6 +386,37 @@ async def forgetful(lab, visitor):
 async def curious(lab, visitor):
     """Mistyped and guessed addresses. An employee looking for the staff page is an ordinary visitor too."""
     await _read(visitor, "/", "/Login", "/product/1", "/admin", "/account")
+
+
+async def mistyper(lab, visitor):
+    await _read(visitor, "/", *lab.random.sample(
+        ["/prodcuts/3", "/product", "/products/3x", "/Login", "/loign", "/log-in", "/acount", "/my-account", "/products/"], 5))
+
+
+async def old_links(lab, visitor):
+    """Bookmarks and search results from an earlier version of the site."""
+    await _read(visitor, *lab.random.sample(
+        ["/index.php", "/index.html", "/shop/item.php?id=7", "/products/3.html", "/blog/2019/spring-sale", "/old", "/news.xml",
+         "/downloads/catalogue.pdf", "/downloads/pictures.zip", "/category/sale", "/account/settings", "/reset-password",
+         "/blog/keys-to-success", "/private-events", "/internal-jobs", "/token-sale", "/shop/car-keys"], 6), "/")
+
+
+async def staff(lab, visitor):
+    """An employee who has forgotten where the staff page is."""
+    await _read(visitor, "/", *lab.random.sample(
+        ["/admin", "/admin/login", "/administrator", "/staff", "/manage", "/dashboard", "/wp-admin", "/backoffice"], 5))
+
+
+async def browser(lab, visitor):
+    """What browsers and phones ask for by themselves."""
+    await _read(visitor, "/", "/favicon.ico", "/apple-touch-icon.png", "/manifest.json", "/.well-known/change-password",
+                "/.well-known/security.txt", "/.well-known/apple-app-site-association", "/robots.txt")
+
+
+async def integrator(lab, visitor):
+    """A developer looking for the site's public interface."""
+    await _read(visitor, "/", "/api", "/api/v1", "/docs", "/api/docs", "/openapi.json", "/openapi.yaml", "/openapi.yml", "/swagger.json",
+                "/swagger.yaml", "/api/v1/products")
 
 
 async def crawler(lab, visitor):

@@ -111,7 +111,7 @@ async def test_failed_runs_are_reported_and_not_left_out(monkeypatch):
 
 async def test_ordinary_visits_are_counted_and_nobody_is_blocked():
     [report] = await measure.measure_web(1)
-    assert report["visits"] == 60 and report["addresses"] == 47 and report["blocks"] == report["refused"] == 0
+    assert report["visits"] == 100 and report["addresses"] == 87 and report["blocks"] == report["refused"] == 0
     # Crawlers do open incidents today, a known false alarm that the measurement reports. Nobody else may.
     assert all(who.startswith("crawler: ") for who in report["incidents"])
 

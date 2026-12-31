@@ -172,7 +172,10 @@ dt { font: 500 11px/1.9 var(--mono); letter-spacing: .06em; color: var(--muted);
 .run p { font-size: 15px; line-height: 1.4; color: #15233f; }
 .run b { display: block; font-size: 22px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cells { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; }
+.cells.many { grid-template-columns: repeat(40, 1fr); gap: 3px; }
 .cells i { aspect-ratio: 1; box-shadow: inset 0 0 0 1.5px rgba(5, 7, 13, .5); }
+.cells.many i { box-shadow: inset 0 0 0 1px rgba(5, 7, 13, .5); }
+.cells.many .hit { box-shadow: none; }
 .cells .hit { background: var(--cobalt); box-shadow: none; }
 .cells.false .hit { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 56px; margin-top: 36px; }
@@ -249,6 +252,7 @@ dt { font: 500 11px/1.9 var(--mono); letter-spacing: .06em; color: var(--muted);
   .trail .gap td.bad::before { width: 2px; right: auto; left: 30px; background: var(--suspect); border: 0; clip-path: none; }
   .run { grid-template-columns: minmax(0, 1fr) 128px; gap: 12px 16px; }
   .cells { gap: 4px; }
+  .cells.many { gap: 2px; }
   .notes { grid-template-columns: 1fr; }
   .sides { margin-top: 34px; }
   .close { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }

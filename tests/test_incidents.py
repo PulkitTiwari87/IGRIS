@@ -6,11 +6,15 @@ import re
 import sqlite3
 import sys
 import threading
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 
 import httpx2
 import pytest
+from starlette.applications import Starlette
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
 
 from igris import store
 from igris.__main__ import main
@@ -20,10 +24,10 @@ from igris.incidents import (
     DecisionRefused, canary_used_by_agent, canary_used_by_visitor, decide_incident, related_incidents, rules_met,
     timeline, web_pattern,
 )
-from igris.patterns import BURST, FAILURES, LOOKUPS, PatternLimits, Patterns
+from igris.patterns import BURST, FAILURES, GUESSES, LOOKUPS, STAFF_PAGE, PatternLimits, Patterns, sensitive
 from igris.tokens import AccessDenied, check_token, issue_token
 from igris.tools import decide_tool, definition_hash
-from test_decoys import canary_from_tool, canary_from_web, decoy_tool, path_of
+from test_decoys import VALUE, canary_from_tool, canary_from_web, decoy_tool, path_of
 from test_traffic import anyio_backend, raw_request, start, text, w  # noqa: F401 (fixtures)
 
 pytestmark = pytest.mark.anyio
@@ -207,19 +211,66 @@ async def test_an_analyst_decides_about_an_agent(w):
 # --- foreign side ---
 
 
-async def test_one_decoy_page_is_only_recorded_and_two_recommend_a_block(w):
-    async with w.visitor("127.0.0.2") as visitor, w.visitor("127.0.0.3") as other:
-        path = path_of(w, CONFIG)
-        for again in (path, path + "?x=1", f"/%{ord(path[1]):02X}{path[2:]}"):  # one page, spelled differently
-            assert (await visitor.get(again)).status_code == 200
-        await other.get(path_of(w, ADMIN))  # somebody else's visit does not count
-        assert incidents(w) == []
-        await visitor.get(path_of(w, API))
-        assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2")]
-        assert (await visitor.get("/")).status_code == 200  # a person decides
-        await visitor.get(path_of(w, ADMIN))
-        await visitor.get(path_of(w, CONFIG))
+@pytest.mark.parametrize("kind", [CONFIG, API])
+async def test_one_decoy_page_with_a_secret_recommends_a_block(w, kind):
+    async with w.visitor("127.0.0.2") as visitor:
+        for path in [path for path, k in w.guard.decoys.items() if k == kind] * 2:
+            assert (await visitor.get(path)).status_code == 200  # a person decides
+        assert (await visitor.get("/")).status_code == 200
+    assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2")]
     assert recommended(w) == [(1, "block address")] and triggers(w) == ["R4"] and w.events("block.created") == []
+
+
+async def test_looking_for_the_staff_page_is_only_recorded(w):
+    async with w.visitor("127.0.0.2") as visitor:
+        for path in [path for path, k in w.guard.decoys.items() if k == ADMIN] * 2 + ["/wp-admin", "/dashboard", "/manager"]:
+            await visitor.get(path)
+        assert len([e for e in w.events("web.request") if e["is_decoy"]]) == 4 and incidents(w) == []
+
+
+async def test_one_decoy_spelled_differently_stays_one(w):
+    path = path_of(w, CONFIG)
+    async with w.visitor("127.0.0.2") as visitor:
+        for again in (path, path + "?x=1", f"/%{ord(path[1]):02X}{path[2:]}"):
+            assert (await visitor.get(again, headers={"sec-fetch-site": "cross-site"})).status_code == 200
+        assert len([e for e in w.events("web.request") if e["is_decoy"]]) == 3 and incidents(w) == []
+        for path in ("/openapi.yaml", "/openapi.yml", "/swagger.yaml"):  # a developer looking for the API's description
+            await visitor.get(path)
+    assert incidents(w) == []
+
+
+async def test_guessing_three_sensitive_addresses_recommends_a_block(w):
+    async with w.visitor("127.0.0.2") as visitor, w.visitor("127.0.0.3") as other:
+        for path in ("/.git/config", "/.GIT//config/?x=1", "/%2Egit/config", "/admin.php", "/wp-admin", "/products/99999"):
+            assert (await visitor.get(path)).status_code == 404
+        await other.get("/backup.zip")  # somebody else's guess does not count
+        assert incidents(w) == []
+        assert (await visitor.get("/backup.zip")).status_code == 404
+        assert (await visitor.get("/")).status_code == 200  # a person decides
+    assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2")]
+    assert w.events("incident.opened")[0]["data"]["pattern"] == GUESSES
+    assert recommended(w) == [(1, "block address")] and w.events("block.created") == []
+
+
+async def test_a_decoy_admin_page_counts_as_one_of_the_guesses(w):
+    async with w.visitor("127.0.0.2") as visitor:
+        for path in (path_of(w, ADMIN), "/backup.zip"):
+            await visitor.get(path)
+        assert incidents(w) == []
+        await visitor.get("/.git/config")
+    assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2")]
+
+
+async def test_sensitive_addresses_that_exist_or_are_protected_do_not_count(w):
+    async def page(request):
+        return PlainTextResponse("ours", status_code=int(request.query_params["status"]))
+
+    w.app._app = Starlette(routes=[Route("/{anything:path}", page)])
+    async with w.visitor("127.0.0.2") as visitor:
+        for status in (200, 401, 403, 500):
+            for path in ("/.git/config", "/backup.zip", "/secrets", "/phpinfo.php"):
+                assert (await visitor.get(f"{path}?status={status}")).status_code == status
+    assert incidents(w) == []
 
 
 async def test_using_a_canary_blocks_the_address_for_a_while(w):
@@ -228,7 +279,7 @@ async def test_using_a_canary_blocks_the_address_for_a_while(w):
         assert (await visitor.post("/login", data={"password": value})).status_code == 401
         assert (await visitor.get("/")).status_code == 403
         assert (await other.get("/")).status_code == 200
-        assert short(w) == [("R5", "high", "contained", "127.0.0.2")]
+        assert short(w) == [("R4", "high", "contained", "127.0.0.2")] and triggers(w) == ["R4", "R5"]
         block = w.db.execute("SELECT * FROM blocks").fetchone()
         minutes = (store.datetime.fromisoformat(block["expires_at"]) - store.datetime.fromisoformat(block["created_at"]))
         assert (block["automatic"], block["incident_id"], minutes) == (1, 1, timedelta(minutes=15))
@@ -251,18 +302,18 @@ async def test_two_decoys_then_a_canary_is_one_incident(w):
 
 async def test_no_block_when_another_website_may_be_the_cause(w):
     async with w.visitor("127.0.0.2") as visitor:
-        value = await canary_from_web(visitor, w)
         evil = {"origin": "http://evil.example"}
+        value = VALUE.search((await visitor.get(path_of(w, CONFIG), headers=evil)).text)[0]
         await visitor.post("/login", data={"password": value}, headers=evil)
         await visitor.get("/", headers={**evil, "authorization": f"Bearer {value}"})
         await visitor.get(f"/?key={value}")
         assert incidents(w) == [] and w.events("block.created") == []
-        # Loading a second decoy still counts, because anyone can send this header, but it is marked.
+        # So far one decoy was loaded from another website. A second one counts, because anyone can send this header.
         await visitor.get(path_of(w, API), headers={"sec-fetch-site": "cross-site"})
         assert (await visitor.get("/")).status_code == 200
     assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2")]
     marked = [e["data"].get("from_another_site") for e in w.events("web.request")]
-    assert marked == [None, True, True, None, True, None]
+    assert marked == [True, True, True, None, True, None]
 
 
 async def test_the_never_block_list_is_respected_even_after_approval(tmp_path):
@@ -272,8 +323,8 @@ async def test_the_never_block_list_is_respected_even_after_approval(tmp_path):
         for _ in range(2):
             assert (await visitor.post("/login", data={"password": value})).status_code == 401
         assert (await visitor.get("/")).status_code == 200
-        assert short(w) == [("R5", "high", "awaiting_decision", "127.0.0.2")]
-        assert recommended(w) == [(1, "block address")] and triggers(w) == ["R5"]
+        assert short(w) == [("R4", "high", "awaiting_decision", "127.0.0.2")]
+        assert recommended(w) == [(1, "block address")] and triggers(w) == ["R4", "R5"]
         with pytest.raises(DecisionRefused, match="never-block"):
             decide_incident(w.db, 1, approve=True, limits=limits)
         assert incidents(w)[0]["status"] == "awaiting_decision" and w.events("action.approved") == []
@@ -292,9 +343,12 @@ async def test_past_the_cap_a_person_decides(tmp_path):
                 await visitor.post("/login", data={"password": value})
 
         await asyncio.gather(*(use(n) for n in (2, 3, 4)))  # at the same time, with room for only two
-        assert sorted(i["status"] for i in incidents(w)) == ["awaiting_decision", "contained", "contained"]
-        waiting = next(i for i in incidents(w) if i["status"] == "awaiting_decision")
-        assert active_block(w.db, waiting["source"]) is None and recommended(w) == [(waiting["id"], "block address")]
+        receiver, *users = incidents(w)
+        assert (receiver["source"], receiver["status"], receiver["rule"]) == ("127.0.0.9", "awaiting_decision", "R4")
+        assert sorted(i["status"] for i in users) == ["awaiting_decision", "contained", "contained"]
+        waiting = next(i for i in users if i["status"] == "awaiting_decision")
+        assert active_block(w.db, waiting["source"]) is None
+        assert recommended(w) == [(receiver["id"], "block address"), (waiting["id"], "block address")]
         decide_incident(w.db, waiting["id"], approve=True, limits=w.settings.block_limits)
         assert active_block(w.db, waiting["source"])
         assert active_block(w.db, "127.0.0.9") is None  # received the canary, but did not use it
@@ -354,13 +408,14 @@ async def test_a_request_pattern_recommends_a_block(tmp_path, paths, pattern):
 
 async def test_refused_requests_count_as_failures_or_a_burst(tmp_path):
     async with start(tmp_path, pattern_limits=PatternLimits(failures=4)) as w, w.visitor("127.0.0.2") as visitor:
-        value = await canary_from_web(visitor, w)
+        async with w.visitor("127.0.0.3") as other:
+            value = await canary_from_web(other, w)
         await visitor.request("TRACE", "/")
         await visitor.get(f"/?key={value}")
         await visitor.post("/login", data={"password": "guess"})
-        assert incidents(w) == []
+        assert [i["source"] for i in incidents(w)] == ["127.0.0.3"]
         await visitor.get(f"/?key={value}")
-        assert w.events("incident.opened")[0]["data"]["pattern"] == FAILURES
+        assert w.events("incident.opened")[1]["data"]["pattern"] == FAILURES
     (tmp_path / "2").mkdir()
     async with start(tmp_path / "2", pattern_limits=PatternLimits(burst=10), burst=5, requests_per_second=0.01) as w:
         async with w.visitor("127.0.0.2") as visitor:
@@ -416,13 +471,38 @@ def test_pattern_counts_end_with_time(monkeypatch):
         p.visited("a", b"/r/%d" % number, b"", None)
         assert p.exceeded("a") == []
         now.at += 31
-    p.visited("a", b"/x", b"", "one")
+    p.visited("a", b"/x", b"", CONFIG, another_site=True)
     now.at += 601
-    p.visited("a", b"/y", b"", "two")
+    p.visited("a", b"/y", b"", CONFIG, another_site=True)
     assert p.exceeded("a") == []
     now.at += 599
-    p.visited("a", b"/x", b"", "one")
+    p.visited("a", b"/x", b"", CONFIG, another_site=True)
     assert p.exceeded("a") == [("R4", None)] and p.exceeded("a") == []
+    for path, wait in ((b"/.git", 0), (b"/.svn", 601), (b"/.svn", 0), (b"/a.sql", 0)):
+        now.at += wait
+        p.missing("b", path)
+        assert p.exceeded("b") == []
+    p.missing("b", b"/b.sql")
+    assert p.exceeded("b") == [("R4", GUESSES)] and p.exceeded("b") == []
+
+
+def test_ordinary_mistakes_are_not_sensitive():
+    for path in ("/", "/Login", "/loign", "/acount/settings", "/reset-password", "/index.php", "/favicon.ico", "/old", "/news.xml",
+                 "/.well-known/security.txt", "/robots.txt", "/openapi.json", "/api/v1/products", "/downloads/pictures.zip",
+                 "/products/3.html", "/database-books", "/configure-your-bike", "/a-back-up-plan", "/environment", "/openapi.yaml",
+                 "/api/swagger.yml", "/blog/keys-to-success", "/private-events", "/internal-jobs", "/token-sale", "/secret-santa",
+                 "/shop/car-keys", "/news/going-private", "/docs/tokens.html"):
+        assert sensitive(path.encode()) is None, path
+    assert sensitive(b"/admin") == sensitive(b"/WP-Admin/") == sensitive(b"/admin/login") == STAFF_PAGE
+
+
+def test_hostile_addresses_do_not_slow_the_guess_check():
+    began = time.perf_counter()
+    for part in (b"a", b"-", b".", b"config-", b"backup.", b"%2e", b"%ff", b"db-secret", b"/."):
+        for end in (b"", b"!", b"\n", b".zip!"):
+            sensitive(b"/" + part * 200_000 + end)
+            sensitive(b"/" + part * (290 // len(part)) + end)
+    assert time.perf_counter() - began < 1
 
 
 def test_record_lookups_are_recognised_however_they_are_written():
@@ -454,13 +534,16 @@ def test_pattern_memory_is_limited(monkeypatch):
         p.arrived(f"other-{n}")
         p.arrived("a")
         p.arrived("b")
+        p.missing("c", b"/%d.sql" % n)
+        p.exceeded("c")
     assert len(p._visitors) == 100
     assert len(p._visitors["a"].series) <= 50 and all(len(name[0]) <= 200 for name in p._visitors["a"].series)
     assert max(len(s[1]) for s in p._visitors["b"].series.values()) <= 500
-    p.visited("b", b"/x", b"", "one")
+    assert len(p._visitors["c"].guesses) < 3
+    p.visited("b", b"/x", b"", ADMIN)
     now.at += 61
     p.forget_idle()
-    assert set(p._visitors) == {"b"}  # a decoy visit is remembered for longer
+    assert set(p._visitors) == {"b", "c"}  # a decoy visit or a guess is remembered for longer
     now.at += 600
     p.forget_idle()
     assert p._visitors == {}
@@ -474,18 +557,18 @@ async def test_a_canary_passed_between_the_sides_is_one_incident_naming_both(w):
     async with w.visitor("127.0.0.2") as visitor, w.agent(w.token) as agent:
         from_web = await canary_from_web(visitor, w)
         await agent.call_tool("read_document", {"name": from_web})
-        assert short(w) == [("R2", "high", "contained", "agent-1")]
+        assert short(w) == [("R4", "medium", "awaiting_decision", "127.0.0.2"), ("R2", "high", "contained", "agent-1")]
         assert (await visitor.get("/")).status_code == 200  # it received the canary but did not use it
-    parties = {(e["agent_id"], e["source"]) for e in timeline(w.db, 1)}
+    parties = {(e["agent_id"], e["source"]) for e in timeline(w.db, 2)}
     assert {("agent-1", None), (None, "127.0.0.2")} <= parties
-    assert {"web.request", "canary.issued", "canary.used", "token.revoked"} <= {e["type"] for e in timeline(w.db, 1)}
+    assert {"web.request", "canary.issued", "canary.used", "token.revoked"} <= {e["type"] for e in timeline(w.db, 2)}
 
     other = issue_token(w.db, "agent-2", timedelta(hours=1))
     async with w.visitor("127.0.0.3") as visitor, w.agent(other) as agent:
         await visitor.post("/login", data={"password": await canary_from_tool(w, agent)})
-    assert short(w)[1:] == [("R1", "medium", "awaiting_decision", "agent-2"), ("R5", "high", "contained", "127.0.0.3")]
+    assert short(w)[2:] == [("R1", "medium", "awaiting_decision", "agent-2"), ("R5", "high", "contained", "127.0.0.3")]
     assert not is_revoked(w, other)
-    events = timeline(w.db, 3)
+    events = timeline(w.db, 4)
     assert {"agent-2", None} == {e["agent_id"] for e in events}
     assert {"tool.call", "canary.issued", "canary.used", "block.created"} <= {e["type"] for e in events}
 
@@ -496,8 +579,8 @@ async def test_addresses_and_agents_sharing_a_canary_are_linked(w):
         await two.post("/login", data={"password": value})
         await agent.call_tool("read_document", {"name": value})
         await one.post("/login", data={"password": unrelated})
-    assert [i["agent_id"] or i["source"] for i in incidents(w)] == ["127.0.0.3", "agent-1", "127.0.0.2"]
-    assert [related_incidents(w.db, n) for n in (1, 2, 3)] == [[2], [1], []]
+    assert [i["agent_id"] or i["source"] for i in incidents(w)] == ["127.0.0.2", "127.0.0.3", "agent-1"]
+    assert [related_incidents(w.db, n) for n in (1, 2, 3)] == [[], [3], [2]]
 
 
 async def test_the_timeline_separates_the_trigger_from_what_came_before(w):
@@ -599,7 +682,7 @@ async def test_the_command_line_shows_and_decides_incidents(w, tmp_path, monkeyp
 
     listed = run("incidents")
     assert "agent-1  a decoy tool was called (R1)\n" in listed
-    assert "127.0.0.2  a canary was used to log in to the web app (R5)" in listed and "block 1: 127.0.0.2" in listed
+    assert "127.0.0.2  hidden pages were probed (R4), then a canary was used to log in to the web app (R5)" in listed and "block 1: 127.0.0.2" in listed
     shown = run("incident", "1")
     assert "[trigger] [decoy]" in shown and "\\u001b[2J\\u202e" in shown
     assert "\x1b" not in shown and "\u202e" not in shown
