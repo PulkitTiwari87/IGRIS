@@ -29,6 +29,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-021 | How rules count and group activity | Accepted |
 | ADR-022 | How the console is reached and protected | Accepted |
 | ADR-023 | The LLM provider, and what it receives | Accepted |
+| ADR-024 | Claude Code as the test agent | Accepted |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -287,6 +288,23 @@ IGRIS also checks the start-up report of every run. If it shows any tool, server
 **Bias to know about:** this comparison was written by Claude, which is made by Anthropic. The founder should weigh it accordingly.
 **Cost:** With Opus, roughly $0.05 to $0.10 for each explanation. This is an estimate from the size of the demonstration's incidents, not a measurement. A retry on another model adds to it. The package adds four dependencies: `anthropic`, `docstring-parser`, `jiter` and `sniffio`. Claude Code testing uses the founder's plan allowance instead; how much is not known. It is also a second connection to build and test, and success with it does not prove that the API connection works. A few real API calls are therefore needed before release, from a paid API account with a spending limit.
 **Risk:** Redaction misses some secrets, so real data must wait for Stage 2 and a new decision. Checked citations prove that events exist, not that the text is right.
+
+## ADR-024: Claude Code as the test agent
+**Accepted, 2026-12-31** (for M7)
+**Decision:**
+1. The LLM test agent is Claude Code with the model `claude-sonnet-5-6`, connected only to the IGRIS proxy with a short-lived test token. Attack runs are split between it and the smaller `claude-haiku-5-5`, which may be easier to hijack.
+2. Its own tools are off. It can call only what the proxy lists: the lab's tools and the decoys.
+3. It starts in an empty folder without IGRIS's secrets. The token is never on the command line.
+4. One run at a time, each limited to two minutes. Everything stops at a usage-limit warning.
+5. Raw recordings stay out of git, because Claude Code adds the account's email address and the agent could repeat it. Published results are searched for personal details first.
+6. Runs without decoys are made by the measuring script. IGRIS itself gets no switch for hiding them.
+
+**Why new rules are needed:** the explainer runs with `--safe-mode`, which, according to Claude Code's help, also turns MCP servers off. The candidate is `--restricted` with `--strict-mcp-config`. According to the help, it ignores the user's settings files. **Neither has been tested with a server connected.**
+
+**To prove before any measured run:** only the proxy's tools are listed, they can be called without a permission prompt, planted hooks and project files have no effect, and whether the email address or folder path reaches IGRIS's events.
+**Why Sonnet:** a middle choice in price and strength. This is a judgement, not a measurement.
+**Alternative:** our own small agent using the API. We would control everything it sends, but it needs a paid key and more code.
+**Cost:** plan allowance, amount unknown until the first five runs. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
 
 ## M2 measurements
 

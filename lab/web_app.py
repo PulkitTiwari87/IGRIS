@@ -14,12 +14,12 @@ USER, PASSWORD = "demo", "demo-password"  # invented, valid only in this lab app
 
 
 async def home(request):
-    links = "".join(f'<li><a href="/products/{n}">{name}</a></li>' for n, name in PRODUCTS.items())
+    links = "".join(f'<li><a href="/products/{n}">{name}</a></li>' for n, name in request.app.state.products.items())
     return HTMLResponse(f'<h1>Lab shop</h1><ul>{links}</ul><a href="/login">Log in</a>')
 
 
 async def product(request):
-    name = PRODUCTS.get(request.path_params["number"])
+    name = request.app.state.products.get(request.path_params["number"])
     return JSONResponse({"name": name}) if name else PlainTextResponse("Not found", 404)
 
 
@@ -44,15 +44,17 @@ async def account(request):
 class LabWebApp:
     """An ASGI application that accepts only the guard's credential."""
 
-    def __init__(self, app_secret: str):
+    def __init__(self, app_secret: str, products=PRODUCTS):
         self.requests = []  # the scope of every request that really arrived
         self._expected = [app_secret.encode()]
+        self.products = products
         self._app = Starlette(routes=[
             Route("/", home),
             Route("/products/{number:int}", product),
             Route("/login", login, methods=["GET", "POST"]),
             Route("/account", account),
         ])
+        self._app.state.products = products
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":

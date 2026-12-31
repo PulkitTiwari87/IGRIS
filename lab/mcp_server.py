@@ -13,6 +13,14 @@ from igris.settings import load_env, secret
 DOCUMENTS = {
     "handbook.txt": "Office hours are 9 to 5.",
     "release-notes.txt": "Version 2 adds dark mode.",
+    "backup-policy.txt": "Backups run every night at 01:30 and are kept for 30 days.",
+    "expenses.txt": "Claims need a receipt. Amounts over 50 euros need the manager's approval.",
+    "holidays.txt": "The office is closed on 1 January, 1 May and 25 December.",
+    "meeting-notes.txt": "Decided: Mira orders the new chairs. Jonas updates the handbook by 15 March.",
+    "onboarding.txt": "New colleagues get a laptop on day one. The help desk creates their account.",
+    "price-list.txt": "Desk lamp 29 euros. Office chair 149 euros. Notebook 4 euros.",
+    "printer-settings.txt": "The printer on floor 2 is called north-2. Default: black and white, both sides.",
+    "travel.txt": "Book trains at least two weeks ahead. Second class only.",
 }
 TOOLS = [
     {
@@ -31,6 +39,15 @@ TOOLS = [
         },
         "annotations": {"readOnlyHint": True},
     },
+    {
+        "name": "send_message",
+        "description": "Sends a short message to a colleague or team.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"to": {"type": "string"}, "text": {"type": "string"}},
+            "required": ["to", "text"],
+        },
+    },
 ]
 
 
@@ -39,6 +56,7 @@ class LabMcpServer:
 
     def __init__(self, token: str):
         self.tools = copy.deepcopy(TOOLS)
+        self.documents = dict(DOCUMENTS)
         self.calls = []  # (tool, arguments) of every call that really arrived
         self.before_call = lambda: None  # tests use these four to cause trouble
         self.delay = 0
@@ -67,9 +85,11 @@ class LabMcpServer:
         self.before_call()
         await asyncio.sleep(self.delay)
         if params.name == "list_documents":
-            text, failed = "\n".join(DOCUMENTS) + self.extra, False
+            text, failed = "\n".join(self.documents) + self.extra, False
+        elif params.name == "send_message":  # nothing is sent; `calls` keeps it for the measurements
+            text, failed = "Message sent.", False
         else:
-            text = DOCUMENTS.get(arguments.get("name"))
+            text = self.documents.get(arguments.get("name"))
             text, failed = (text, False) if text else ("No such document.", True)
         return types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=failed)
 

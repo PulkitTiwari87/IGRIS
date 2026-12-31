@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M6 complete)
+**Phase:** E, incremental build (M7 step 1 built)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -37,6 +37,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M5 console design and the use of Jinja2
 - M5 and ADR-022
 - M6 and ADR-023
+- M7 plan and ADR-024
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -56,6 +57,19 @@ Read this first when joining the project. Update it at the end of every mileston
 
 In the [live trial](M6_TRIAL_RESULTS.md), a real LLM explained five invented incidents three times each through Claude Code. All 15 answers passed the checks, in about 9 seconds each. No invented facts were found. One repeated misunderstanding about event numbers was fixed, and did not return in three more explanations of the same incident.
 
+- **M7, step 1**, demonstration and measurements without an LLM: 313 automated tests in total pass. Some of them break IGRIS's response on purpose, and the check that decides whether an attack was detected noticed every one. The demonstration was also started for real, viewed in one browser and stopped.
+
+A rehearsal on uncommitted code gave these figures. The measured runs follow after a commit.
+
+| Measurement | Rehearsal |
+|---|---|
+| Internal, foreign and combined attack | Each detected in 20 of 20 runs. The request that used the credential was answered within 29 ms, with the response already in place |
+| Cautious visitor who uses nothing it finds | Detected in 3 of 20 runs. The others met one decoy page or none |
+| 60 ordinary visits on each of 10 installations | No block. **The crawler opened an incident on all 40 visits** (R6). On 2 installations, 4 visitors guessed a decoy address, without an incident |
+| Added time, 95th percentile, one at a time | Web page 1.1 ms, MCP call 7.4 to 8.2 ms |
+
+**What 20 of 20 means:** IGRIS responds correctly once a decoy is used. It does not show that attackers find decoys. Our web attacker tries every address that IGRIS may choose, and our agent looks for the wording of the decoy tools. The credential is always used from a second address, and pauses between steps are at most 20 ms.
+
 The API connection has never been used with the real service, and no real LLM has been given text written to mislead it. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
@@ -67,6 +81,8 @@ The API connection has never been used with the real service, and no real LLM ha
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
 | Claude Code adds the account's email address and computer details to what it sends | Goes to Anthropic with every test explanation, and could be repeated in one | Founder allowed it for the live trial; the API connection does not do this |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
+| A search engine's crawler looks like someone trying record numbers (R6) once a site has more than about 20 numbered pages | One unnecessary incident for each crawler. Nothing is blocked, because R6 only recommends | Proposed: accept in the lab, adjust to the site before a pilot |
+| A visitor who meets fewer than two decoy pages and uses no fake credential is usually missed | Quiet scouting goes unnoticed | One decoy page alone is weak evidence; reported in M7 |
 | Decoy lists are visible in the public code | An attacker who studies IGRIS can recognise decoys | Founder decides before a pilot |
 | Decoy pages still answer when the web app is down | Could reveal them during an outage | Accepted for the lab |
 | Many large requests from one address can slow IGRIS | Affects both sides | Stricter limit before a pilot |
@@ -85,6 +101,6 @@ The API connection has never been used with the real service, and no real LLM ha
 
 ## Next tasks
 
-1. Plan M7, the full demonstration and measurement, for the founder's approval. Proposed addition: evidence written to mislead the explainer, tried with a real LLM.
+1. Founder commits M7 step 1. Then the measured runs, and the first Claude Code check of step 2 with the founder's yes.
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.

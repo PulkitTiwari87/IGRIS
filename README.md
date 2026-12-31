@@ -4,15 +4,33 @@ IGRIS is a planned defensive security tool against hostile AI agents. It aims to
 
 > **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Fixed rules open incidents, revoke test tokens and block addresses temporarily after a fake credential is used. An analyst console shows both sides and takes decisions. An LLM can explain an incident when the analyst asks, tried so far only on invented ones. See [project status](docs/PROJECT_STATUS.md).
 
+## Try it
+
+You need Windows 11 and Python 3.12. In PowerShell, from the project folder:
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m lab.demo
+```
+
+The last command starts IGRIS and its small test lab, plays three attacks, and prints a web address and a password. Open the address to see what IGRIS recorded and to take any open decision. Press Ctrl+C in PowerShell to stop; everything is then deleted.
+
+It uses invented data and addresses on your own computer only. It needs no account, key or settings file.
+
 ## First demonstration
 
 **Internal agent:** a test agent reads a poisoned document, calls a decoy tool and tries to use a fake credential. IGRIS detects it, builds a timeline, explains the evidence and revokes the agent's test token.
 
 **Foreign agent:** a scripted attacker probes our own test web app, takes a fake credential from a decoy page and tries it from another address. IGRIS links the two addresses and temporarily blocks the one that used it.
 
-## Run the lab
+**Both together:** a fake credential given to a website visitor turns up in an agent's tool call. IGRIS shows both in one incident and revokes the agent's test token.
 
-For synthetic data on one computer only. Run each command from the project folder, in PowerShell.
+The demonstration does not use an LLM, so the explanation step is left out.
+
+## Run the lab yourself
+
+To connect your own test agent or change settings. For synthetic data on one computer only. Run each command from the project folder, in PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -38,7 +56,7 @@ The same decisions work from the command line. See `python -m igris --help`.
 
 In the lab, every visitor has the address 127.0.0.1, so using a web decoy's credential blocks you as well for 15 minutes. End it on the console's Blocks page, or set `IGRIS_NEVER_BLOCK=127.0.0.1` in `.env`.
 
-Run all tests with `.venv/Scripts/python -m pytest`.
+Run all tests with `.venv/Scripts/python -m pytest`. Repeat the measurements with `.venv/Scripts/python -m lab.measure attacks`, `web` or `speed`.
 
 ## Documents
 

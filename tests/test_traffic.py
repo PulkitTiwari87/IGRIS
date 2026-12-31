@@ -150,7 +150,7 @@ def text(result):
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 async def test_an_agent_can_use_an_approved_tool(w, mode):
-    w.approve("read_document", "list_documents")
+    w.approve("read_document", "list_documents", "send_message")
     async with w.agent(w.token, mode=mode) as agent:
         tools = await w.tools(agent)
         result = await agent.call_tool("read_document", {"name": "handbook.txt"})
@@ -752,7 +752,7 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
             listed = (await asyncio.to_thread(igris, "tools")).splitlines()
             assert len([line for line in listed if " decoy " in line]) == 3
             listed = [line for line in listed if " decoy " not in line]
-            assert [line.split()[0] for line in listed] == ["pending", "pending"]
+            assert [line.split()[0] for line in listed] == ["pending"] * 3
             await asyncio.to_thread(igris, "approve", listed[1].split()[-1])
             w = World()
             w.proxy_url = f"http://127.0.0.1:{ports[1]}/mcp"

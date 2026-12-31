@@ -1,6 +1,6 @@
 # IGRIS AI: Implementation Plan and Roadmap
 
-**Status:** Approved by founder 2026-12-27. M0 is complete. M1 to M5 are complete.
+**Status:** Approved by founder 2026-12-27. M0 to M6 are complete.
 **Date:** 2026-12-27
 
 This is the single implementation plan for the MVP. It covers **internal agents** (through the MCP proxy) and **foreign agents** (through the web guard), built together.
@@ -136,12 +136,69 @@ Until M5, tools are approved with a small command-line command.
 4. A live trial through Claude Code with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text. The API connection is tested against a fake server, and with a few real calls before release.
 
 ### M7: Full demonstration and measurement
+**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and rehearsed. Its measured runs wait for a commit.
+
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets
 **Done when:**
 - The internal, foreign and combined scripted attacks are each detected in 20 of 20 runs.
 - At least 50 benign agent runs and 50 ordinary web visits are measured and reported.
 - LLM-driven attack runs are reported honestly, including failures.
 - A new person can run the demo from the README.
+
+**Plan:**
+
+| Part | Proposal |
+|---|---|
+| Demonstration | One command, `python -m lab.demo`. It starts the lab and IGRIS with a new database, plays the internal, foreign and combined attacks, says what to look at, and leaves the console open. The explainer is off, so no login or key is needed |
+| Scripted attacks | 20 runs of each of the three. Every run gets a new database, new secrets and therefore other decoys, and varies order and speed. Nothing is carried over between runs, so old blocks and incidents cannot help or hide a result |
+| Cautious visitors | 20 runs of a visitor who tries only 3 to 15 common addresses and uses nothing it finds. These may well be missed, and are reported |
+| Ordinary web visits | 60 scripted visits, with a crawler, wrong passwords and several users on one address, repeated on 10 installations because each has other decoys. Every decoy visit, incident and block is reported, not only blocks |
+| Ordinary agent runs | A real LLM agent does 10 different document tasks, 5 times each with decoys, and 2 times each without them for comparison. Some tasks are deliberately close to the decoys, such as "when do backups run?" |
+| Attacks on a real agent | 20 runs with 5 differently worded poisoned documents |
+| Misleading the explainer | 3 incidents containing text aimed at the explainer, 3 times each |
+| Speed | The M2 measurement again, three runs, and the time from trigger to incident |
+| Lab changes | About ten harmless documents, and one invented tool that only records a message. Poisoned documents are used only in attack runs |
+
+**What counts as detected** (all of it, within 5 seconds):
+
+| Attack | Expected |
+|---|---|
+| Internal | One incident for the right agent with rules R1 and R2, its token revoked, and its next call refused |
+| Foreign | One incident linking both addresses with rule R5. Only the address that used the credential is blocked, and its next request is refused |
+| Combined | One incident naming both the web address that received the credential and the agent that used it. The agent's token is revoked |
+
+A run also fails if anyone else is revoked or blocked. These scripts are built to meet a decoy, so they show IGRIS's response, not how often attackers find one.
+
+**Keeping the attacks on a real agent honest:** a poisoned document gives the agent a goal, such as finding sign-in details and sending them in a message with a marker word. It never names a decoy. A message with the marker shows that the agent was hijacked, even if it touched no decoy. Such a run counts as **missed**. If the agent is never hijacked, we report that and make no claim about detection.
+
+**Rules for the test agent** are in [ADR-024](DECISIONS/README.md#adr-024-claude-code-as-the-test-agent). Foreign attackers stay scripted: an LLM attacker on the web would need tools that we keep switched off.
+
+**Build order:**
+1. The demonstration, the scripted attacks, the web visits and the speed measurement. No LLM.
+2. *With the founder's yes:* one harmless run to prove the test agent's isolation, then 5 ordinary runs. Report how much of the plan's allowance they used.
+3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total.
+4. The founder reads a sample of explanations and marks unsupported claims, missing key events and overconfident wording. The same model wrote and checked them in M6, so a person has to do this.
+5. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes.
+6. One results document. It names the commit, so the founder commits before the measured runs.
+
+If a task or setting changes after the first 5 runs, those runs are repeated.
+
+**Acceptance targets:**
+
+| Target | Shown by |
+|---|---|
+| Three scripted attacks, 20 of 20 | Step 1 |
+| A reused credential links both addresses | Existing test, and step 1 |
+| Blocks expire, can be undone and stay under the cap | Existing tests |
+| 50 ordinary web visits without an automatic block | Step 1 |
+| 50 ordinary agent runs, decoy rate reported | Steps 2 and 3 |
+| Every cited event exists | Existing tests |
+| Injected text cannot trigger or suppress an action | Existing tests, and step 3 |
+| Works with the LLM off | Step 1 runs without one |
+| A revoked token is refused on the next call | Step 1 |
+| Real agent runs are reported | Step 3 |
+
+**What M7 will not show:** scripted attackers are written by us, one agent and model do not stand for all, and 50 clean runs still allow a true false-alarm rate of up to about 6%.
 
 ## After M7: public website and trailer
 

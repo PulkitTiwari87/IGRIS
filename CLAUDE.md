@@ -36,5 +36,7 @@ Run from the project root with the virtual environment's Python:
 
 ```text
 .venv/Scripts/python -m pytest                   # all tests
+.venv/Scripts/python -m lab.demo                 # the demonstration; add --check to play it and stop
+.venv/Scripts/python -m lab.measure attacks      # M7 measurements without an LLM; also: web, speed
 .venv/Scripts/python spikes/m0/check.py quick    # M0 proof; leave out "quick" to include timing (about a minute)
 ```
