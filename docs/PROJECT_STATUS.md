@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-27
-**Phase:** E, incremental build (M2)
-**Code:** Foundation, MCP proxy and web guard in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
+**Phase:** E, incremental build (M3)
+**Code:** Foundation, MCP proxy, web guard and decoys in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -16,7 +16,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - Local git repository and IGRIS `CLAUDE.md`
 - Milestone M0: both entry points proven
 - Milestone M1: event storage, agent tokens and temporary blocks
-- Milestone M2: MCP proxy, web guard and tool approval, awaiting founder review
+- Milestone M2: MCP proxy, web guard and tool approval
+- Milestone M3: decoy tools, decoy pages and canaries, awaiting founder review
 
 ## Approved by the founder
 
@@ -27,6 +28,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Decoys in the agent's normal tool list
 - M0 results and ADR-018
 - M1 and its choices
+- M2 and ADR-019
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -34,9 +36,11 @@ Read this first when joining the project. Update it at the end of every mileston
 - **M0**, throwaway code: 29 of 29 checks passed. See the [results](DECISIONS/README.md#m0-results).
 - **M1**, product code: 47 automated tests pass. They were checked by breaking 25 protections one at a time; every break was caught.
 
-- **M2**, product code: 97 automated tests in total pass, most over real local connections. Breaking 35 protections one at a time was caught 33 times. One miss is a duplicate check; the other is stopping both sides when one stops unexpectedly, which is tested only for a port already in use. An independent review led to a fix: stopping IGRIS could lose the last refusal counts. The real programs were also run together by hand.
+- **M2**, product code: 97 automated tests in total passed, most over real local connections. Breaking 35 protections one at a time was caught 33 times. One miss is a duplicate check; the other is stopping both sides when one stops unexpectedly, which is tested only for a port already in use. An independent review led to a fix: stopping IGRIS could lose the last refusal counts. The real programs were also run together by hand.
 
-Decoys, canaries, rules, incidents, the console and explanations remain plans. IGRIS records and controls traffic but does not yet detect attacks.
+- **M3**, product code: 131 automated tests in total pass. Breaking 37 decoy and canary protections one at a time was caught 36 times; the last is a duplicate check. An independent review found that an encoded canary in a web address was saved in readable form; this is fixed.
+
+Rules, incidents, automatic revocation and blocking, the console and explanations remain plans. IGRIS now stops and records the use of a canary, but takes no action against the agent or visitor yet. No real AI agent has met the decoys.
 
 ## Known issues
 
@@ -46,6 +50,9 @@ Decoys, canaries, rules, incidents, the console and explanations remain plans. I
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
 | Pattern-based redaction misses some secrets | Real data would be at risk | Synthetic data only in Stage 1 |
+| Decoy lists are visible in the public code | An attacker who studies IGRIS can recognise decoys | Founder decides before a pilot |
+| Decoy pages still answer when the web app is down | Could reveal them during an outage | Accepted for the lab |
+| Many large requests from one address can slow IGRIS | Affects both sides | Stricter limit before a pilot |
 | Real third-party MCP clients are untested | Some may behave differently | Try one before M7 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
@@ -59,6 +66,6 @@ Decoys, canaries, rules, incidents, the console and explanations remain plans. I
 
 ## Next tasks
 
-1. Founder reviews M2 and ADR-019.
-2. Start M3, decoys and canaries, once approved.
+1. Founder reviews M3 and ADR-020.
+2. Start M4, rules, incidents and response, once approved.
 3. Start customer interviews.

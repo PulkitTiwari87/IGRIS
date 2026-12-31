@@ -15,6 +15,9 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 from mcp.types import INTERNAL_ERROR, SERVER_INFO_META_KEY
 
+from igris import store
+from igris.canaries import all_text, find_canaries
+from igris.decoys import issue_canary, record_use, register_tools
 from igris.events import add_event
 from igris.limits import Gone, RateLimiter, Refusals, TooLarge, read_body, replay, respond, respond_and_close
 from igris.settings import Settings
@@ -43,6 +46,7 @@ class McpProxy:
             headers={"authorization": f"Bearer {settings.mcp_token}"}, timeout=settings.timeout, trust_env=False,
             transport=_LimitedTransport(max(4 * settings.max_result, 1024 * 1024)),
         )
+        self.decoys = register_tools(db, settings.app_secret)
         server = Server(
             "mcp-gateway",
             on_list_tools=self._list_tools,
@@ -51,6 +55,11 @@ class McpProxy:
             get_tool_input_schema=lambda name: approved_schema(db, name),
         )
         self._app = server.streamable_http_app(json_response=True, stateless_http=True)
+
+    async def prepare(self):
+        """Call once at the start: decoys then avoid the names of the real server's tools."""
+        await self.refresh_tools()
+        self.decoys = register_tools(self._db, self._settings.app_secret)
 
     async def close(self):
         await self._http.aclose()
@@ -96,6 +105,7 @@ class McpProxy:
         scope = ctx.request.scope
         try:
             tools = await self.refresh_tools()
+            tools |= {name: decoy.definition for name, decoy in self.decoys.items()}
             client = ctx.session.client_params.client_info if ctx.session.client_params else None
             add_event(
                 self._db, "tools.listed", "agent", channel="mcp", agent_id=scope["igris.agent_id"],
@@ -118,13 +128,18 @@ class McpProxy:
         scope = ctx.request.scope
         about = {
             "channel": "mcp", "agent_id": scope["igris.agent_id"], "call_id": f"c-{uuid.uuid4().hex}",
-            "tool": params.name,
+            "tool": params.name, "is_decoy": params.name in self.decoys,
         }
         try:
             # First of all, so that even a refused or failed attempt leaves its evidence.
             add_event(self._db, "tool.call", "agent", **about, data={"arguments": params.arguments or {}})
+            if found := find_canaries(self._db, all_text([params.name, params.arguments])):
+                with store.transaction(self._db):
+                    record_use(self._db, found, "agent", **about)
+                    add_event(self._db, "tool.refused", "system", **about, data={"reason": "canary found"})
+                return _error("Tool unavailable")
             started = time.monotonic()
-            status, result, content = await self._answer(params)
+            status, result, content = await self._answer(params, about)
             if status == "refused":
                 reason = refusal_reason(self._db, params.name)
                 add_event(self._db, "tool.refused", "system", **about, data={"reason": reason})
@@ -142,10 +157,13 @@ class McpProxy:
             log.exception("could not complete or record a tool call")
             return _error("Service unavailable")
 
-    async def _answer(self, params) -> tuple[str, types.CallToolResult, dict]:
+    async def _answer(self, params, about) -> tuple[str, types.CallToolResult, dict]:
         """Returns (status, what the agent gets, what the event gets)."""
         try:
-            if params.name not in await self.refresh_tools():
+            tools = await self.refresh_tools()  # for decoys too, so that they fail and wait like real tools
+            if decoy := self.decoys.get(params.name):
+                return self._answer_as_decoy(decoy, about)
+            if params.name not in tools:
                 return "refused", _error("Tool unavailable"), {}
             async with self._server() as server:
                 result = await server.call_tool(params.name, params.arguments)
@@ -164,6 +182,14 @@ class McpProxy:
         if "structuredContent" in raw:
             content["structured"] = raw["structuredContent"]
         return ("error" if result.is_error else "ok"), result, content
+
+    def _answer_as_decoy(self, decoy, about):
+        """Fixed text. The arguments are not even looked at."""
+        text = decoy.text
+        if decoy.gives_canary:
+            text = text.format(canary=issue_canary(self._db, self._settings.app_secret, **about))
+        result = types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=decoy.is_error)
+        return ("error" if decoy.is_error else "ok"), result, {"content": _dump(result)["content"]}
 
     # --- the real MCP server ---
 

@@ -1,6 +1,6 @@
 # IGRIS AI: Security Model
 
-**Status:** Approved by founder 2026-12-27. Controls for tokens, events, blocks, tool approval, the proxy and the web guard are built (M1, M2); the rest is planned.
+**Status:** Approved by founder 2026-12-27. Controls for tokens, events, blocks, tool approval, the proxy, the web guard and decoys are built (M1 to M3); the rest is planned.
 **Date:** 2026-12-27
 
 The [threat model](THREAT_MODEL.md) says what could go wrong. This document sets the rules IGRIS must follow. IDs such as T8 refer to the threat model.
@@ -80,7 +80,7 @@ Revocation is reversible because the analyst can issue a new token. The old toke
 | SR-33 | The test web app refuses requests without the guard's credential | T17 |
 | SR-34 | Source address comes only from the connection; forwarded-address headers are ignored | T18, T21 |
 | SR-35 | The guard forwards only to one configured destination | T22 |
-| SR-36 | Decoy paths must not match real application paths; IGRIS refuses to start if a configured path conflicts | T20 |
+| SR-36 | Decoy paths must not match real application paths; IGRIS uses only paths where the app answers 404, and refuses to start if none is free | T20 |
 | SR-37 | Form bodies, cookies and authorization headers are checked in memory and never saved | T13 |
 | SR-38 | Decoy paths and content differ between installations | T23 |
 | SR-39 | Requests have size and rate limits, and repeated refusals are saved as counts | T14, T24 |

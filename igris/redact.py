@@ -41,8 +41,10 @@ _PATTERNS = [
 ]
 
 
-def clean(value):
+def clean(value, prepare=lambda text: text):
     """Returns (safe copy, whether anything was cut) for text or JSON-like data.
+
+    `prepare` is applied to every text first, before cutting could split what it looks for.
 
     The copy can always be saved: hostile values must not be able to stop an event from being recorded.
     """
@@ -54,6 +56,7 @@ def clean(value):
         if too_long:
             cut = True
             s = s[:MAX_SCAN]
+        s = prepare(s)
         # Redact before the final cut: it could otherwise leave half a secret that no pattern matches.
         for pattern, replacement in _PATTERNS:
             s = pattern.sub(replacement, s)

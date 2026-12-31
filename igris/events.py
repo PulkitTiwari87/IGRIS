@@ -3,6 +3,7 @@
 import json
 
 from igris import store
+from igris.canaries import hide_canaries
 from igris.redact import clean
 
 SCHEMA_VERSION = 1
@@ -53,7 +54,10 @@ def add_event(
     if channel not in (None, "mcp", "web"):
         raise ValueError(f"unknown channel {channel!r}")
 
-    data, cut = clean(data or {})
+    def hide(text):
+        return hide_canaries(db, text)
+
+    data, cut = clean(data or {}, hide)
     body = json.dumps(data, allow_nan=False)
     if len(body) > MAX_DATA:
         cut = True
@@ -61,7 +65,7 @@ def add_event(
     if cut:
         body = json.dumps({**data, "truncated": True}, allow_nan=False)
     if tool is not None:
-        tool = clean(tool)[0][:200]
+        tool = clean(tool, hide)[0][:200]
 
     return db.execute(
         "INSERT INTO events (time, schema, type, actor, channel, source, agent_id, call_id,"

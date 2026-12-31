@@ -88,7 +88,7 @@ The web side adds one more boundary:
 | T20 | A wrong block hurts real users sharing an address | 15-minute expiry, one-click undo, a cap of five automatic blocks and a never-block list | Expiry, undo, cap and list all work |
 | T21 | An attacker changes address to escape | Link addresses when a canary is reused; otherwise accepted as a blind spot | A canary reused elsewhere links both addresses |
 | T22 | The guard is used to reach other systems | One fixed destination that requests cannot change | Hostile paths and Host headers never reach another address |
-| T23 | An attacker recognises the decoys | Vary paths and content per installation; no published list | Two installations differ. Real recognition is not measured |
+| T23 | An attacker recognises the decoys | Vary paths and content per installation. The possible choices are visible in the public code ([ADR-020](DECISIONS/README.md)) | Two installations differ. Real recognition is not measured |
 | T24 | A web flood fills storage or slows the app | Size and rate limits; repeated refusals saved as counts | A flood stays within the storage limit |
 
 ## Response policy

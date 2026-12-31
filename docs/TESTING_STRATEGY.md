@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. M1 and M2 tests exist in `tests/`; the rest is planned.
+**Status:** Approved by founder 2026-12-27. M1 to M3 tests exist in `tests/`; the rest is planned.
 **Date:** 2026-12-27
 
 ## Principles
@@ -60,6 +60,7 @@ Built so far, all in `tests/`:
 | T2 | `test_identity_comes_only_from_the_token` |
 | T3 | `test_every_bad_token_gets_the_same_answer`, `test_the_agents_token_goes_nowhere` |
 | T4 | `test_changing_one_word_blocks_the_tool_until_it_is_approved_again` |
+| T10, T13 (canaries only), T19, T23 | `test_decoys.py` |
 | T14, size limits only | `test_agent_limits`, `test_visitor_limits` |
 | T15, T20 | `test_foundation.py` |
 | T16 | `test_no_call_reaches_the_server_when_events_cannot_be_saved`, `test_the_web_app_stops_when_events_cannot_be_saved` |

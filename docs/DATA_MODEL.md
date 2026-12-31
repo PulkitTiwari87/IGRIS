@@ -1,6 +1,6 @@
 # IGRIS AI: Data Model
 
-**Status:** Approved by founder 2026-12-27. `agents`, `events`, `blocks` and `tools` are built; `canaries` and `incidents` are planned.
+**Status:** Approved by founder 2026-12-27. `agents`, `events`, `blocks`, `tools` and `canaries` are built; `incidents` is planned.
 **Date:** 2026-12-27
 **Database:** SQLite, one file
 
@@ -43,7 +43,7 @@ Issuing a new token for a revoked agent creates a new agent record.
 | `first_seen_at` | text | UTC |
 | `decided_at` | text, optional | UTC |
 
-`name` and `definition_hash` are unique together, so a changed definition creates a new row and keeps the old one. At most one definition per name can be approved. Decoys are approved automatically because they ship with IGRIS. A real tool that has the same name as a decoy is refused.
+`name` and `definition_hash` are unique together, so a changed definition creates a new row and keeps the old one. At most one definition per name can be approved. Decoys are approved automatically because they ship with IGRIS. No `tool.approved` event is written for them. A real tool with the same name as a decoy is recorded but cannot be approved or called. At every start IGRIS reads the real tools first, and decoys take other names. A tool that appears later has to wait for a restart. An exact copy of a decoy's definition is ignored without a record.
 
 ### `canaries`
 
@@ -56,6 +56,8 @@ Issuing a new token for a revoked agent creates a new agent record.
 | `event_id` | integer | The `canary.issued` event |
 
 Exactly one of `agent_id` and `source` is set.
+
+Each decoy answer with a credential adds one row. Only the request rate limit bounds this; search time does not grow with the number of rows.
 
 ### `blocks`
 

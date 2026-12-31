@@ -13,7 +13,7 @@ import uvicorn
 
 from igris import store
 from igris.blocks import record_expired_blocks
-from igris.guard import WebGuard
+from igris.guard import NoFreePath, WebGuard
 from igris.limits import Refusals
 from igris.proxy import McpProxy
 from igris.settings import Settings
@@ -32,6 +32,11 @@ def server(app, port, **options) -> uvicorn.Server:
     ))
 
 
+async def place_decoys(guard: WebGuard):
+    await guard.choose_decoys()
+    print("Decoy pages: " + ", ".join(f"{path} ({kind})" for path, kind in guard.decoys.items()), flush=True)
+
+
 async def serve(settings: Settings):
     db = store.connect(settings.database)
     refusals = Refusals(db)
@@ -47,11 +52,26 @@ async def serve(settings: Settings):
                 log.exception("the event store is unavailable")
             proxy.limiter.forget_idle()
             guard.limiter.forget_idle()
+            if guard.decoys is None:
+                try:
+                    await place_decoys(guard)
+                except NoFreePath as error:
+                    log.error("running without decoy pages: %s", error)
+                    guard.decoys = {}
+                except Exception:
+                    pass  # the web app is still unavailable; already reported at the start
 
     try:
-        await proxy.refresh_tools()
+        await proxy.prepare()
     except Exception as error:
         log.warning("could not read the MCP server's tools yet (%s)", type(error).__name__)
+    try:
+        await place_decoys(guard)
+    except NoFreePath as error:
+        db.close()
+        raise ValueError(str(error)) from None  # refuse to start
+    except Exception as error:
+        log.warning("no decoy pages until the web app can be reached (%s)", type(error).__name__)
 
     servers = [server(proxy, settings.proxy_port, lifespan="on"), server(guard, settings.guard_port, lifespan="off")]
 
@@ -85,7 +105,8 @@ async def serve(settings: Settings):
 def show_tools(db, full: bool):
     for tool in db.execute("SELECT * FROM tools ORDER BY name, id"):
         name = json.dumps(tool["name"])  # escapes invisible characters
-        print(f"{tool['status']:<9} {name}  {tool['definition_hash']}")
+        decoy = "decoy  " if tool["is_decoy"] else ""
+        print(f"{tool['status']:<9} {name}  {decoy}{tool['definition_hash']}")
         if full:
             print(json.dumps(json.loads(tool["definition"]), indent=2), end="\n\n")
 

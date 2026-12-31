@@ -2,7 +2,7 @@
 
 IGRIS is a planned defensive security tool against hostile AI agents. It aims to detect both an organisation's own agents being hijacked and foreign agents attacking from outside, show the evidence, and contain them under explicit policy.
 
-> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab. Decoys, detection rules, the console and explanations are not built yet. See [project status](docs/PROJECT_STATUS.md).
+> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Detection rules, automatic response, the console and explanations are not built yet. See [project status](docs/PROJECT_STATUS.md).
 
 ## First demonstration
 
@@ -31,6 +31,8 @@ Put two random secrets in `.env`, as the file explains. Then start each of these
 - **Web guard:** open `http://127.0.0.1:8300`. Opening the web app directly on port 8001 is refused.
 - **MCP proxy:** agents connect to `http://127.0.0.1:8100/mcp` with a token from `python -m igris token <agent-name>`.
 - **Tools:** they stay hidden until approved. Use `python -m igris tools --full`, then `python -m igris approve <hash>`.
+
+- **Decoys:** three decoy tools are always listed among the approved ones, and `serve` prints the three decoy pages it placed. Any request carrying a fake credential from a decoy is stopped.
 
 Run all tests with `.venv/Scripts/python -m pytest`.
 

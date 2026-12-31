@@ -24,7 +24,8 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-016 | Addresses are linked only through reused canaries | Accepted |
 | ADR-017 | The console uses an Aegis-style design and colour theme | Accepted |
 | ADR-018 | Build on the official MCP SDK, in one process | Accepted |
-| ADR-019 | Check the real server's tools before every call | Proposed |
+| ADR-019 | Check the real server's tools before every call | Accepted |
+| ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Proposed |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -172,11 +173,23 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Not tested:** real third-party MCP clients, long tool lists (pagination), streaming, resources, prompts, elicitation, WebSockets, large bodies, and refusing traffic when saving fails (M2).
 
 ## ADR-019: Check the real server's tools before every call
-**Proposed, 2026-12-27** (made in M2; awaiting founder review)
+**Accepted, 2026-12-27** (made in M2)
 **Decision:** For each call, IGRIS first asks the real MCP server for all its tool definitions and compares them with the approved ones. Only then does it forward the call. Each of the two steps starts a fresh MCP session.
 **Alternative:** Check only when an agent lists tools, or keep one shared connection.
 **Why:** A changed tool is blocked on the very next call. Agents share no connection state, and restarting the real server does no harm.
 **Cost:** Two exchanges with the real server per call, so more time (measured below), and very long tool lists would be slow. A server can still change what a tool *does* without changing its definition.
+
+## ADR-020: Decoys are placed automatically, and a canary is stopped anywhere
+**Proposed, 2026-12-27** (made in M3; awaiting founder review)
+**Decision:**
+1. Decoy names, paths and content are derived from the installation's `IGRIS_APP_SECRET`, by choosing from short lists of commonly guessed names. Before placing a web decoy, IGRIS asks the web app for that path and uses it only if the app answers 404. It refuses to start if no path is free.
+2. A web request with a canary anywhere never reaches the web app. Only a login form or `Authorization` header counts as **use** of the canary (`canary.used`). Elsewhere the visitor gets 403, and only the refusal is recorded.
+3. Every login sent from another website is refused, with or without a canary.
+
+**Alternatives:** Paths chosen by the operator; ignoring canaries outside logins.
+**Why:** Nothing to configure, and a decoy cannot cover a page that exists at startup. Other websites can put a canary in a visitor's link, so that must not count against the visitor.
+**Cost:** Changing the secret also changes the decoys. A page added to the app later at a decoy's path stays hidden until IGRIS restarts. An app that answers every path cannot be used. The failed-login reply is a setting that must match the app. Single sign-on from another site would be refused.
+**Risk:** The code is in a public repository, so anyone can read the lists of possible decoys and the shape of canary values. The secret hides only which ones an installation uses, and with 5 to 8 options for each decoy, two installations can share some. Private lists or a private repository would be needed before a pilot.
 
 ## M2 measurements
 
@@ -190,6 +203,19 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 | MCP call, 20 at once | 579 ms | none set |
 
 One run only. The web figure is too close to its target to call it safely met.
+
+## M3 measurements
+
+**2026-12-27**, same method as M2 but three runs. The laptop was faster than during M2, so do not read the difference as an improvement.
+
+| Traffic | Added time, 95th percentile | Target |
+|---|---|---|
+| Web page, one at a time | 1.4 to 1.7 ms | under 5 ms |
+| MCP call, one at a time | 9 to 13 ms | under 100 ms |
+| Web page, 20 at once | 29 to 32 ms | none set |
+| MCP call, 20 at once | 239 to 307 ms | none set |
+
+Searching an ordinary request for canaries takes under 0.01 ms with 5,000 issued. The slowest request we could build, at the size limit, took 17 ms, during which other traffic waits. One address sending 50 of those a second would keep IGRIS busy for most of each second, so large requests need a stricter limit before a pilot.
 
 ## Still to decide
 

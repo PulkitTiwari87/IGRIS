@@ -1,6 +1,6 @@
 # IGRIS AI: API Specification
 
-**Status:** Approved by founder 2026-12-27. The proxy and web guard are built (M2), without decoys and canaries. The console and explanations are planned.
+**Status:** Approved by founder 2026-12-27. The proxy and web guard are built, with decoys and canaries (M2, M3). Automatic revocation and blocking (M4), the console and explanations are planned.
 **Date:** 2026-12-27
 
 IGRIS has three interfaces on separate local ports. Port numbers are configurable.
@@ -36,7 +36,7 @@ Older MCP clients are supported as far as the SDK allows; see the [M0 results](D
 |---|---|
 | Token missing, unknown, expired or revoked | HTTP 401 with no detail about which |
 | Unknown, unapproved or changed tool | "Tool unavailable" |
-| Canary value found | "Tool unavailable"; the next request gets 401 |
+| Canary value found | "Tool unavailable". From M4, the next request gets 401 |
 | Request too large | HTTP 413 |
 | Request not finished in time | HTTP 408 |
 | Too many requests | HTTP 429 |
@@ -53,7 +53,8 @@ Accepts ordinary HTTP requests and forwards them to one configured test web app.
 |---|---|
 | Normal request | The web app's own response |
 | Decoy path | A fixed, ordinary-looking response, with a unique canary where a credential appears |
-| Canary in a login form or authorization header | The same answer as a normal failed login. Later requests get 403 while blocked |
+| Canary in a login form or authorization header | The same answer as a normal failed login. From M4, later requests get 403 while blocked |
+| Canary anywhere else in the request | HTTP 403; does not count as use |
 | Login submitted from another site | HTTP 403; no block |
 | Blocked address | HTTP 403 with a generic message |
 | Request too large | HTTP 413 |
@@ -67,6 +68,8 @@ Accepts ordinary HTTP requests and forwards them to one configured test web app.
 Responses never mention decoys, canaries or incidents. The guard does not need a login of its own, because visitors are anonymous.
 
 The web app receives the visitor's address in `X-Forwarded-For`, set only by the guard, and the guard's credential in `X-IGRIS-Guard`. Anything a visitor sends in those headers is removed.
+
+The guard answers failed canary logins itself, so `login_path` and `login_failed` in `igris/settings.py` must match the web app. The defaults match the lab app.
 
 ### Limits
 

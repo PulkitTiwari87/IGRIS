@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS tools (
     UNIQUE (name, definition_hash)
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS tools_one_approved ON tools (name) WHERE status = 'approved';
+
+CREATE TABLE IF NOT EXISTS canaries (
+    id TEXT PRIMARY KEY,
+    value TEXT NOT NULL UNIQUE,
+    agent_id TEXT,
+    source TEXT,
+    event_id INTEGER NOT NULL,
+    CHECK ((agent_id IS NULL) <> (source IS NULL))
+) STRICT;
 """
 
 

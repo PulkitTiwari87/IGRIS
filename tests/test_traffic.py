@@ -50,6 +50,8 @@ def free_port():
 @asynccontextmanager
 async def running(app, port, lifespan="off"):
     s = server(app, port, lifespan=lifespan)
+    if isinstance(app, LabWebApp):
+        s.config.server_header = s.config.date_header = True  # like most web apps, and like the lab's own command
     task = asyncio.create_task(s.serve())
     while not s.started:
         assert not task.done(), "the server did not start"
@@ -77,6 +79,10 @@ class World:
         self.db.execute(
             f"CREATE TRIGGER broken BEFORE INSERT ON events WHEN {when} BEGIN SELECT RAISE(ABORT, 'disk full'); END"
         )
+
+    async def tools(self, agent):
+        """The real tools that this agent is offered."""
+        return [t for t in (await agent.list_tools()).tools if t.name not in self.proxy.decoys]
 
     @asynccontextmanager
     async def agent(self, token, **options):
@@ -120,7 +126,9 @@ async def start(tmp_path, **changes):
         stack.push_async_callback(w.stop_app.aclose)
         servers.append(await stack.enter_async_context(running(w.proxy, ports[2], "on")))
         servers.append(await stack.enter_async_context(running(w.guard, ports[3])))
-        await w.proxy.refresh_tools()
+        await w.proxy.prepare()
+        await w.guard.choose_decoys()
+        w.app.requests.clear()
         w.token = issue_token(w.db, "agent-1", timedelta(hours=1))
         yield w
         for s in servers:  # all at once, which is faster than one after another
@@ -144,7 +152,7 @@ def text(result):
 async def test_an_agent_can_use_an_approved_tool(w, mode):
     w.approve("read_document", "list_documents")
     async with w.agent(w.token, mode=mode) as agent:
-        tools = (await agent.list_tools()).tools
+        tools = await w.tools(agent)
         result = await agent.call_tool("read_document", {"name": "handbook.txt"})
         missing = await agent.call_tool("read_document", {"name": "nothing.txt"})
     assert [t.model_dump(mode="json", by_alias=True, exclude_none=True) for t in tools] == TOOLS
@@ -162,13 +170,13 @@ async def test_an_agent_can_use_an_approved_tool(w, mode):
 
 async def test_a_new_tool_is_hidden_and_unusable_until_approved(w):
     async with w.agent(w.token) as agent:
-        assert (await agent.list_tools()).tools == []
+        assert await w.tools(agent) == []
         refused = await agent.call_tool("read_document", {"name": "handbook.txt"})
         invented = await agent.call_tool("format_disk")
         assert (refused.is_error, text(refused), text(invented)) == (True, "Tool unavailable", "Tool unavailable")
         assert w.mcp.calls == []
         w.approve("read_document")
-        assert [t.name for t in (await agent.list_tools()).tools] == ["read_document"]
+        assert [t.name for t in await w.tools(agent)] == ["read_document"]
     assert [e["data"]["reason"] for e in w.events("tool.refused")] == ["not approved", "not approved"]
     calls = w.events("tool.call", "tool.refused")
     assert calls[0]["call_id"] == calls[1]["call_id"]  # the attempt itself is evidence too
@@ -183,7 +191,7 @@ async def test_changing_one_word_blocks_the_tool_until_it_is_approved_again(w):
         refused = await agent.call_tool("read_document", {"name": "handbook.txt"})  # without listing again
         assert text(refused) == "Tool unavailable"
         assert len(w.mcp.calls) == 1
-        assert [t.name for t in (await agent.list_tools()).tools] == ["list_documents"]
+        assert [t.name for t in await w.tools(agent)] == ["list_documents"]
         changed = w.events("tool.changed")
         assert len(changed) == 1 and changed[0]["data"]["old_hash"] != changed[0]["data"]["new_hash"]
         assert w.events("tool.refused")[0]["data"]["reason"] == "changed"
@@ -200,7 +208,7 @@ async def test_identity_comes_only_from_the_token(w):
         await agent.list_tools()
         await agent.call_tool("list_documents")
     assert {e["agent_id"] for e in w.events("tools.listed", "tool.call")} == {"agent-1"}
-    assert w.events("tools.listed")[0]["data"] == {"count": 1, "client_name": "agent-admin", "client_version": "9"}
+    assert w.events("tools.listed")[0]["data"] == {"count": 4, "client_name": "agent-admin", "client_version": "9"}
 
 
 async def test_the_agents_token_goes_nowhere(w, tmp_path):
@@ -436,7 +444,7 @@ async def test_tool_lists_in_pages_are_read_whole_or_not_at_all(w, monkeypatch):
     w.mcp.page_size = 1
     w.approve("read_document", "list_documents")
     async with w.agent(w.token) as agent:
-        assert len((await agent.list_tools()).tools) == 2
+        assert len(await w.tools(agent)) == 2
         monkeypatch.setattr("igris.proxy.MAX_TOOL_PAGES", 1)
         with pytest.raises(MCPError, match="Service unavailable"):
             await agent.list_tools()
@@ -478,6 +486,7 @@ async def test_a_page_is_the_same_with_and_without_the_guard(w):
     async with httpx2.AsyncClient(base_url=w.app_url, headers=direct_headers) as direct, w.visitor() as visitor:
         for method, target in [("GET", "/"), ("HEAD", "/"), ("GET", "/products/1"), ("GET", "/none"), ("DELETE", "/")]:
             a, b = await direct.request(method, target), await visitor.request(method, target)
+            del a.headers["date"], b.headers["date"]  # the second may change in between
             assert (a.status_code, a.content, a.headers.items()) == (b.status_code, b.content, b.headers.items())
 
 
@@ -717,12 +726,12 @@ def test_neither_side_runs_when_the_other_cannot_start(tmp_path):
 
 
 async def test_the_command_line_from_start_to_finish(tmp_path):
-    ports = [free_port() for _ in range(3)]
+    ports = [free_port() for _ in range(4)]
     project = Path(__file__).parent.parent
     env = {
         **os.environ, "PYTHONPATH": str(project), "IGRIS_MCP_TOKEN": MCP_TOKEN, "IGRIS_APP_SECRET": APP_SECRET,
         "IGRIS_MCP_URL": f"http://127.0.0.1:{ports[0]}/mcp", "IGRIS_PROXY_PORT": str(ports[1]),
-        "IGRIS_GUARD_PORT": str(ports[2]),
+        "IGRIS_GUARD_PORT": str(ports[2]), "IGRIS_APP_URL": f"http://127.0.0.1:{ports[3]}",
     }
 
     def igris(*args, fails=False):
@@ -739,6 +748,8 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
             assert "Web guard" in await asyncio.to_thread(program.stdout.readline)
             token = await asyncio.to_thread(igris, "token", "agent-1")
             listed = (await asyncio.to_thread(igris, "tools")).splitlines()
+            assert len([line for line in listed if " decoy " in line]) == 3
+            listed = [line for line in listed if " decoy " not in line]
             assert [line.split()[0] for line in listed] == ["pending", "pending"]
             await asyncio.to_thread(igris, "approve", listed[1].split()[-1])
             w = World()
@@ -750,13 +761,20 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
                 except OSError:
                     await asyncio.sleep(0.05)
             async with w.agent(token) as agent:
-                assert [t.name for t in (await agent.list_tools()).tools] == ["read_document"]
+                names = [t.name for t in (await agent.list_tools()).tools]
+                assert len(names) == 4 and "read_document" in names
                 assert not (await agent.call_tool("read_document", {"name": "handbook.txt"})).is_error
             assert await asyncio.to_thread(igris, "revoke", "agent-1") == "revoked"
             async with httpx2.AsyncClient(trust_env=False) as http:
                 reply = await http.post(w.proxy_url, headers={"authorization": f"Bearer {token}"}, json={})
             assert reply.status_code == 401
             await asyncio.to_thread(igris, "approve", "0" * 64, fails=True)
+
+            async with running(LabWebApp(APP_SECRET), ports[3]):  # decoy pages appear once the web app does
+                line = await asyncio.wait_for(asyncio.to_thread(program.stdout.readline), 10)
+                assert line.startswith("Decoy pages: /")
+                async with httpx2.AsyncClient(trust_env=False) as http:
+                    assert (await http.get(f"http://127.0.0.1:{ports[2]}{line.split()[2]}")).status_code == 200
 
             async with httpx2.AsyncClient(trust_env=False) as http:
                 for _ in range(10):

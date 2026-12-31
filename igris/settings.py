@@ -36,6 +36,10 @@ class Settings:
     guard_port: int = 8300
     block_limits: BlockLimits = BlockLimits()
 
+    # The web app's login, and its answer to a wrong password, which visitors using a canary must get too.
+    login_path: str = "/login"
+    login_failed: tuple[int, str] = (401, "Wrong user name or password")
+
     # Starting guesses, to be adjusted after measurement.
     requests_per_second: float = 50  # for each agent and each web address
     burst: int = 100
@@ -50,6 +54,8 @@ class Settings:
                 raise ValueError(f"not a web address: {url!r}")
         if urlsplit(self.app_url).path.strip("/") or urlsplit(self.app_url).query:
             raise ValueError("the web app address must not contain a path")
+        if not self.login_path.startswith("/"):
+            raise ValueError("the login path must start with /")
 
     @classmethod
     def from_env(cls):
@@ -63,6 +69,7 @@ class Settings:
             database=get("IGRIS_DATABASE", cls.database),
             proxy_port=int(get("IGRIS_PROXY_PORT", cls.proxy_port)),
             guard_port=int(get("IGRIS_GUARD_PORT", cls.guard_port)),
+            login_path=get("IGRIS_LOGIN_PATH", cls.login_path),
             block_limits=BlockLimits(
                 never_block=frozenset(a.strip() for a in get("IGRIS_NEVER_BLOCK", "").split(",") if a.strip())
             ),

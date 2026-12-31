@@ -1,14 +1,20 @@
 """The web guard: records every visit, enforces blocks and forwards to one configured web app."""
 
+import base64
 import logging
 import sqlite3
 import time
 import uuid
+from email.utils import formatdate
+from urllib.parse import unquote_to_bytes
 
 import anyio
 import httpx2
 
+from igris import store
 from igris.blocks import active_block, normalise
+from igris.canaries import find_canaries
+from igris.decoys import ADMIN, issue_canary, record_use, web_page, web_paths
 from igris.events import add_event
 from igris.limits import Gone, RateLimiter, Refusals, TooLarge, read_body, respond, respond_and_close
 from igris.settings import Settings
@@ -26,6 +32,15 @@ NOT_FORWARDED = HOP_BY_HOP | {
     b"host", b"content-length", b"expect", b"forwarded", b"x-forwarded-for", b"x-forwarded-host",
     b"x-forwarded-proto", b"x-forwarded-port", b"x-real-ip", SECRET_HEADER,
 }
+# Describe one particular page, so decoy pages do not copy them from the web app.
+ABOUT_ONE_PAGE = {
+    b"content-type", b"content-length", b"content-encoding", b"content-language", b"set-cookie", b"etag",
+    b"last-modified", b"vary",
+}
+
+
+class NoFreePath(Exception):
+    """The web app answers every path that a decoy could use."""
 
 
 class WebGuard:
@@ -39,9 +54,30 @@ class WebGuard:
         self._host = f"127.0.0.1:{settings.guard_port}".encode()
         # A bare transport: no cookies kept between visitors, no redirects followed, no added headers.
         self._transport = httpx2.AsyncHTTPTransport(trust_env=False)
+        self._own_origins = {f"http://{name}:{settings.guard_port}".encode() for name in ("127.0.0.1", "localhost")}
+        self.decoys: dict[str, str] | None = None  # path to kind; None until choose_decoys() has succeeded
+        self._usual_headers = []  # what the web app sends with every page
 
     async def close(self):
         await self._transport.aclose()
+
+    async def choose_decoys(self):
+        """Places each decoy on a path that the web app does not use, by asking the app."""
+        chosen = {}
+        with anyio.fail_after(min(2, self._settings.timeout)):
+            for kind, paths in web_paths(self._settings.app_secret).items():
+                for path in paths:
+                    ask = {"method": "GET", "headers": []}
+                    status, headers, _ = await self._forward(ask, path.encode(), b"", b"", "127.0.0.1")
+                    if status >= 500:
+                        raise ConnectionError(f"the web app answered {status}")
+                    if status == 404:
+                        chosen[path] = kind
+                        break
+                else:
+                    raise NoFreePath(f"the web app uses every possible path for a decoy {kind}")
+        self._usual_headers = [(name, value) for name, value in headers if name not in ABOUT_ONE_PAGE]
+        self.decoys = chosen
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "websocket":
@@ -78,23 +114,40 @@ class WebGuard:
         except Gone:
             return await respond_and_close(receive, send, 408, "Request timeout")
 
-        about["call_id"] = f"w-{uuid.uuid4().hex}"
+        plain_path = unquote_to_bytes(path).decode("latin-1")
+        decoy = (self.decoys or {}).get(plain_path)
+        is_login = scope["method"] == "POST" and (plain_path == self._settings.login_path or decoy == ADMIN)
+        used, found = self._canaries(scope, path, query, body, is_login)
+        about |= {"call_id": f"w-{uuid.uuid4().hex}", "is_decoy": decoy is not None}
         agents = [value for name, value in scope["headers"] if name == b"user-agent"]
+
+        def shown(raw):
+            # An encoded canary would not be recognised and hidden when the event is saved.
+            return (unquote_to_bytes(raw) if found else raw).decode("latin-1")
+
         # The body, cookies and authorization header are never saved.
         add_event(
             self._db, "web.request", "visitor", **about,
             data={
                 "method": scope["method"],
-                "path": path.decode("latin-1"),
-                "query": query.decode("latin-1"),
-                "user_agent": b", ".join(agents).decode("latin-1"),
+                "path": shown(path),
+                "query": shown(query),
+                "user_agent": shown(b", ".join(agents)),
+                **({"decoy": decoy} if decoy else {}),
             },
         )
+        if found or (is_login and self._from_another_site(scope)):
+            return await self._stop(scope, send, about, used, found)
         started = time.monotonic()
         failure = {}
         try:
-            with anyio.fail_after(self._settings.timeout):  # for the whole reply, however slowly it drips
-                status, headers, page = await self._forward(scope, path, query, body, source)
+            if decoy:
+                status, headers, page = self._decoy_page(scope["method"], plain_path, decoy, about)
+            else:
+                with anyio.fail_after(self._settings.timeout):  # for the whole reply, however slowly it drips
+                    status, headers, page = await self._forward(scope, path, query, body, source)
+        except sqlite3.Error:
+            raise
         except Exception:
             log.exception("the web app failed")
             failure = {"failed": True}
@@ -106,6 +159,77 @@ class WebGuard:
             data={"status": status, "duration_ms": duration, "size": len(page), **failure},
         )
         await send({"type": "http.response.start", "status": status, "headers": headers})
+        await send({"type": "http.response.body", "body": page})
+
+    def _canaries(self, scope, path, query, body, is_login):
+        """Returns (canaries used to log in, canaries found anywhere)."""
+        logins = [value for name, value in scope["headers"] if name == b"authorization"]
+        for value in list(logins):
+            kind, _, encoded = value.partition(b" ")
+            if kind.lower() == b"basic":
+                try:
+                    logins.append(base64.b64decode(encoded))
+                except ValueError:
+                    pass
+        others = [path, query, *(value for _, value in scope["headers"])]
+        (logins if is_login else others).append(body)  # searched once only: it can be large
+
+        def find(parts):
+            parts = parts + [unquote_to_bytes(part) for part in parts if b"%" in part]
+            return find_canaries(self._db, b"\n".join(parts).decode("latin-1"))
+
+        used = find(logins)
+        return used, used + [canary for canary in find(others) if canary not in used]
+
+    def _from_another_site(self, scope) -> bool:
+        """Whether a browser says that another website caused this request. The visitor may not know about it."""
+        for name, value in scope["headers"]:
+            if name == b"origin" and value.lower() not in self._own_origins:
+                return True
+            if name == b"sec-fetch-site" and value.lower() in (b"cross-site", b"same-site"):
+                return True
+        return False
+
+    async def _stop(self, scope, send, about, used, found):
+        """Refuses a request with a canary, or a login from another site. Neither reaches the web app."""
+        tricked = self._from_another_site(scope) and (used or not found)
+        reason = "cross-site login" if tricked else "canary found"
+        counts = used and not tricked
+        with store.transaction(self._db):
+            if counts:
+                record_use(self._db, used, "visitor", **about)
+            data = {"reason": reason, "count": 1}
+            if found:
+                data["canary_ids"] = [canary["id"] for canary in found]
+            add_event(self._db, "web.refused", "system", **about, data=data)
+        if not counts:
+            return await respond(send, 403, "Forbidden")
+        status, text = self._settings.login_failed
+        await self._send_own(send, status, "text/plain; charset=utf-8", text.encode())
+
+    def _decoy_page(self, method, path, kind, about):
+        allowed = ("GET", "HEAD", "POST") if kind == ADMIN else ("GET", "HEAD")
+        if method not in allowed:
+            page = b"Method Not Allowed"
+            extra = [(b"allow", ", ".join(allowed).encode())]
+            return 405, self._own_headers("text/plain; charset=utf-8", page) + extra, page
+        if method == "POST":
+            status, text = self._settings.login_failed
+            return status, self._own_headers("text/plain; charset=utf-8", text.encode()), text.encode()
+        canary = "x" * 31  # as long as a real one; nobody receives it
+        if method == "GET" and kind != ADMIN:
+            canary = issue_canary(self._db, self._settings.app_secret, **about)
+        content_type, text = web_page(self._settings.app_secret, kind, path, canary)
+        return 200, self._own_headers(content_type, text.encode()), text.encode()
+
+    def _own_headers(self, content_type: str, page: bytes):
+        """The headers that the web app itself would send, so that our pages do not stand out."""
+        now = formatdate(usegmt=True).encode()
+        usual = [(name, now if name == b"date" else value) for name, value in self._usual_headers]
+        return [*usual, (b"content-type", content_type.encode()), (b"content-length", str(len(page)).encode())]
+
+    async def _send_own(self, send, status, content_type, page):
+        await send({"type": "http.response.start", "status": status, "headers": self._own_headers(content_type, page)})
         await send({"type": "http.response.body", "body": page})
 
     async def _forward(self, scope, path, query, body, source):

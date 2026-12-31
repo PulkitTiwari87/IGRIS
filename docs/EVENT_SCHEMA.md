@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. Storage, access, tool and web events are built (M2). Deception, incident and explanation events are planned.
+**Status:** Approved by founder 2026-12-27. Storage, access, tool, web and deception events are built (M1 to M3). Incident and explanation events are planned.
 **Date:** 2026-12-27
 **Schema version:** 1
 
@@ -57,7 +57,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 |---|---|---|
 | `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `truncated` |
 | `web.result` | system | `status`, `duration_ms`, `size`; `failed` is true when the web app gave no usable reply |
-| `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large, rate limited, bad address or method not allowed; `count` |
+| `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large, rate limited, bad address or method not allowed; `count`; `canary_ids` when canaries were found |
 
 `user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy.
 
@@ -67,6 +67,8 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 |---|---|---|
 | `canary.issued` | system | `canary_id` |
 | `canary.used` | agent or visitor | `canary_id`, `issued_to`, `issued_channel`, `issued_event` |
+
+On the web, `canary.used` is saved only for a login form or authorization header that did not come from another website.
 
 ### Incidents and response
 
@@ -95,7 +97,7 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 1. A `tool.call` or `web.request` is saved before it is forwarded. Repeated refusals are saved as counts, at most once a second for each agent or address and reason.
 2. A call or request with no matching result or refusal is shown as **"outcome unknown"**.
 3. Redaction and size limits are applied before saving. If anything was cut, `data` contains `truncated: true`. Data still too large is replaced by a `preview` of its first part.
-4. Live canary values never appear in an event. They are replaced with the canary ID.
+4. Live canary values never appear in an event. They are replaced with the canary ID, such as `[canary-3]`, or hidden completely where a secret pattern also matches.
 5. Events are never edited or deleted by the application.
 6. New optional fields may be added without a new version. Renaming, removing or changing the meaning of a field needs one.
 
