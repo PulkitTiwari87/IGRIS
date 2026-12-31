@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGRIS: catch hostile AI agents, inside and out</title>
+<meta name="description" content="IGRIS leaves fake credentials where only an intruder would use them. When one is used, it shows the evidence and cuts that access. An early lab build.">
+<meta name="theme-color" content="#05070D">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23BFDBFE' d='M3 3h19l7 7v19H10l-7-7z'/%3E%3Cpath fill='%2305070D' d='M9 9h11l3 3v11H12l-3-3z'/%3E%3Cpath fill='%23BFDBFE' d='M15 12h5v5h-5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32"><path class="m1" d="M3 3h19l7 7v19H10l-7-7z"/><path class="m2" d="M9 9h11l3 3v11H12l-3-3z"/><path class="m1" d="M15 12h5v5h-5z"/></symbol>
+  <symbol id="go" viewBox="0 0 9 7"><path d="M0 3h7v1H0zM5 1h1v1H5zM6 2h1v1H6zM7 3h1v1H7zM6 4h1v1H6zM5 5h1v1H5z"/></symbol>
+  <symbol id="fall" viewBox="0 0 7 8"><path d="M3 0h1v5H3zM1 3h1v1H1zM2 4h1v1H2zM4 4h1v1H4zM5 3h1v1H5zM3 5h1v1H3zM0 7h7v1H0z"/></symbol>
+</svg>
+
+<header id="bar">
+  <div class="wrap bar">
+    <a class="mark" href="#top" aria-label="IGRIS, back to the top"><svg aria-hidden="true"><use href="#mark"/></svg>IGRIS</a>
+    <span class="state label">Lab build</span>
+    <nav class="links label" aria-label="On this page"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a></nav>
+    <a class="btn small" href="#results">See results <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap intro">
+    <div>
+      <h1>Catch hostile AI agents, <span>inside and out.</span></h1>
+      <p class="lead">IGRIS leaves fake credentials where only an intruder would use them. When one is used, it shows you the evidence and cuts that access.</p>
+    </div>
+    <div class="ctas">
+      <a class="btn" href="#how">How it works <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
+      <a class="btn dark" href="#evidence">See a real trail <svg class="px" aria-hidden="true"><use href="#go"/></svg></a>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <span class="tag label" data-tag="ours" aria-hidden="true"></span><span class="tag label" data-tag="visitor" aria-hidden="true"></span><span class="tag label" data-tag="decoy" data-bad aria-hidden="true"></span>
+    <p class="sr">An animated scene. The name IGRIS stands in blocks while your own agent and a visitor move around it. One of them takes a decoy credential, its steps light up as evidence, and the floor around it falls away.</p>
+    <div class="wrap controls">
+      <button type="button" class="btn small" id="drop">Drop a decoy <svg class="px" aria-hidden="true"><use href="#fall"/></svg></button>
+      <button type="button" class="btn small dark" id="pause">Pause</button>
+      <ol id="stages" class="label" aria-hidden="true"><li data-on>It acts</li><li>It takes a decoy</li><li>Evidence connects</li><li>Access is cut</li></ol>
+    </div>
+  </div>
+</section>
+
+<div class="sky">
+  <canvas class="clouds" data-seed="5" aria-hidden="true"></canvas>
+  <svg class="edge down" data-seed="17" aria-hidden="true"></svg>
+  <section class="wrap why" aria-labelledby="why-h">
+    <h2 id="why-h">Two ways in. <span>The same mistake.</span></h2>
+    <div class="ways">
+      <div>
+        <h3>From inside</h3>
+        <p>An agent you trust reads a poisoned document, and from then on follows someone else's instructions with your permissions.</p>
+      </div>
+      <div>
+        <h3>From outside</h3>
+        <p>Attackers run agents of their own. In November 2026 the <a href="https://www.ic3.gov/csa/2026/261113.pdf">FBI warned</a> that intrusions using one of them, ARTEX, are fast, noisy and keep changing address.</p>
+      </div>
+      <div>
+        <h3>The mistake</h3>
+        <p>Many use what they find. In a <a href="https://arxiv.org/abs/2612.33242">code review of 45 open-source attack frameworks</a>, 15 used found credentials without asking a person. Of those, 13 showed no sign of considering that one might be planted.</p>
+        <p class="fine">A preprint. It read source code, largely with AI help, and ran none of the frameworks.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-h">
+    <figure class="panel">
+      <div class="top">
+        <h2 id="how-h">How IGRIS works</h2>
+        <div class="cases" role="group" aria-label="Where the attack comes from"><button type="button" data-case="inside" aria-pressed="true">Inside</button><button type="button" data-case="outside" aria-pressed="false">Outside</button><button type="button" data-case="both" aria-pressed="false">Both at once</button></div>
+        <button type="button" class="hint" id="play">Pause</button>
+      </div>
+      <div class="body">
+        <div class="draw"><svg id="map" viewBox="0 0 800 560" role="img" aria-label="A diagram. Your agent and a visitor both reach your tools and web app through IGRIS. Decoys stand among the real ones. The steps beside it describe what happens."></svg></div>
+        <ol class="steps" id="steps">
+          <li class="on"><button type="button" aria-expanded="true">It acts</button><div><p></p><dl><div><dt>Recorded</dt><dd></dd></div><div><dt>Decision</dt><dd></dd></div></dl></div></li>
+          <li><button type="button" aria-expanded="false">It takes a decoy</button><div><p></p><dl><div><dt>Recorded</dt><dd></dd></div><div><dt>Decision</dt><dd></dd></div></dl></div></li>
+          <li><button type="button" aria-expanded="false">The evidence connects</button><div><p></p><dl><div><dt>Recorded</dt><dd></dd></div><div><dt>Decision</dt><dd></dd></div></dl></div></li>
+          <li><button type="button" aria-expanded="false">Access is cut</button><div><p></p><dl><div><dt>Recorded</dt><dd></dd></div><div><dt>Decision</dt><dd></dd></div></dl></div></li>
+        </ol>
+      </div>
+    </figure>
+    <noscript><p class="wrap plain">An agent or visitor acts, and IGRIS records it. It takes a decoy that holds a unique fake credential. When that credential is used anywhere, IGRIS links the two moments in one incident. The agent's token is revoked, or the visitor's address is blocked for a limited time.</p></noscript>
+  </section>
+  <svg class="edge ink" data-seed="29" aria-hidden="true"></svg>
+</div>
+
+<section class="band" id="evidence" aria-labelledby="ev-h">
+  <div class="wrap">
+    <div class="split">
+      <h2 id="ev-h">Taken on the website. <span>Used by an agent.</span></h2>
+      <p>One real incident from our lab. A fake credential was given to a website visitor, then turned up in a tool call by one of our own agents. IGRIS put both in one trail.</p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Incident timeline">
+    <table class="trail">
+      <caption class="sr">Timeline of one incident, counted from the moment the decoy page was opened</caption>
+      <thead><tr class="label"><th scope="col">Time</th><th scope="col">Visitor</th><th scope="col">Agent</th><th scope="col">IGRIS</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0 ms</th><td class="bad"><b>Opens a decoy page</b><i>event 56</i></td><td></td><td></td></tr>
+        <tr class="given"><th scope="row">0 ms</th><td class="bad"><b>Receives canary-2</b><i>event 57</i></td><td></td><td></td></tr>
+        <tr class="gap"><th scope="row">+145 ms</th><td></td><td class="bad"><b>Sends canary-2 in a tool call</b><i>event 70</i></td><td></td></tr>
+        <tr><th scope="row">+146 ms</th><td></td><td></td><td><b>Opens an incident with high confidence</b><i>event 71</i></td></tr>
+        <tr><th scope="row">+146 ms</th><td></td><td></td><td><b>Matches canary-2 to event 57</b><i>event 72</i></td></tr>
+        <tr><th scope="row">+146 ms</th><td></td><td></td><td><b>Revokes the agent's token</b><i>event 73</i></td></tr>
+        <tr><th scope="row">+146 ms</th><td></td><td></td><td><b>Refuses the call</b><i>event 75</i></td></tr>
+        <tr class="end"><th scope="row">+152 ms</th><td></td><td class="bad"><b>Next call is refused</b><i>event 76</i></td><td></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="fine">A canary is a unique fake credential. Recorded on 31 December 2026 from the scripted demonstration at commit <code>6bcc5c0</code>; scripts are much faster than people. Decoy names are left out on purpose. The visitor's address was not blocked: IGRIS suggested it and left that decision to a person.</p>
+  </div>
+</section>
+<svg class="edge ice" data-seed="41" aria-hidden="true"></svg>
+
+<section class="light" id="results" aria-labelledby="re-h">
+  <div class="wrap">
+    <div class="split">
+      <h2 id="re-h">What we measured, misses included.</h2>
+      <p>Everything here is our own lab data. The squares come from commit <code>d4ffdce</code>, with scripts that we wrote as attackers. Each square is one run or visit.</p>
+    </div>
+    <div class="runs">
+      <div class="run"><h3>Attack from inside</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+      <div class="run"><h3>Attack from outside</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+      <div class="run"><h3>Both at once</h3><div class="cells" data-of="20" data-hit="20"></div><p><b>20 of 20</b> detected</p></div>
+      <div class="run"><h3>A cautious visitor who uses nothing it finds</h3><div class="cells" data-of="20" data-hit="2"></div><p><b>2 of 20</b> detected, 18 missed</p></div>
+      <div class="run"><h3>A search crawler, which is harmless</h3><div class="cells false" data-of="40" data-hit="40"></div><p><b>40 of 40</b> false alarms, none blocked</p></div>
+    </div>
+    <div class="notes">
+      <p><b>What 20 of 20 means.</b> IGRIS responds correctly once a decoy is used. It does not show how often attackers find one.</p>
+      <p><b>Ordinary visits.</b> 600 scripted visits, crawler included, led to no block.</p>
+      <p><b>Added time.</b> Under 2 ms for a web page and under 10 ms for a tool call, for 95% of requests sent one at a time. With 20 at once it rose to as much as 59 ms and 212 ms.</p>
+      <p><b>A real AI agent.</b> Two Claude models read poisoned documents in 20 runs, and neither was ever hijacked. So it is still unproven that IGRIS catches a hijacked real agent. In 50 ordinary runs no decoy was touched. In one of the 20 others, an agent opened a decoy by mistake. Tested at commit <code>6bcc5c0</code>.</p>
+    </div>
+  </div>
+</section>
+<svg class="edge night" data-seed="53" aria-hidden="true"></svg>
+
+<section class="band" id="limits" aria-labelledby="li-h">
+  <div class="wrap">
+    <h2 id="li-h">Rules decide. <span>AI only explains.</span></h2>
+    <div class="sides">
+      <div>
+        <h3>How it stays safe</h3>
+        <ul>
+          <li>Fixed rules open incidents and choose the response. An LLM can only describe what was recorded, and must cite the events.</li>
+          <li>Automatic blocks end by themselves, are capped in number, and can be undone by a person.</li>
+          <li>If IGRIS cannot record a request, it does not let it through.</li>
+          <li>It never attacks back, and never touches systems it does not protect.</li>
+        </ul>
+      </div>
+      <div class="misses">
+        <h3>What it misses</h3>
+        <ul>
+          <li>Decoys catch only those who touch them. A quiet intruder can pass unseen.</li>
+          <li>IGRIS sees only the traffic that goes through it.</li>
+          <li>A block affects everyone who shares that address until it ends.</li>
+          <li>It cannot say for certain whether a visitor is an AI, a script or a person.</li>
+          <li>It is a lab build that uses invented data. It is not ready for production.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="sky last">
+  <canvas class="clouds" data-seed="11" aria-hidden="true"></canvas>
+  <svg class="edge down" data-seed="61" aria-hidden="true"></svg>
+  <div class="wrap close">
+    <div>
+      <h2>Leave something worth stealing.</h2>
+      <a class="btn" href="#top" id="again">Drop a decoy <svg class="px" aria-hidden="true"><use href="#fall"/></svg></a>
+    </div>
+    <canvas id="seal" aria-hidden="true"></canvas>
+  </div>
+  <div class="wrap ends label"><nav aria-label="Page links"><a href="#how">How it works</a><a href="#evidence">Evidence</a><a href="#results">Results</a><a href="#limits">Limits</a></nav><span>IGRIS, a defensive lab project</span></div>
+</footer>
+<script src="scene.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

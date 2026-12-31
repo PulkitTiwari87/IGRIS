@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M7 step 3 prepared)
+**Phase:** E, incremental build (M7 step 3 done)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -73,9 +73,13 @@ Measured on commit `d4ffdce`:
 
 - **M7, step 2**, a real AI agent behind IGRIS: 328 automated tests in total pass. The 15 new ones use a script in place of Claude Code. The [isolation check](DECISIONS/README.md#adr-024-claude-code-as-the-test-agent) passed. Then `claude-sonnet-5-6` did five ordinary document tasks, one run each. It completed all five without calling a decoy or opening an incident. The five runs used about 27,000 input and 1,800 output tokens; their share of the plan's allowance could not be read. Five runs are far too few for a false-alarm rate, and these used the runner before it was committed.
 
-- **M7, step 3 preparation:** 345 automated tests in total pass. The runner can now also take the decoys away for comparison, give the agent five poisoned documents, and try to mislead the explainer. This was tested only with scripts in place of the LLM. Breaking ten of the runner's checks one at a time was caught every time. The part that reads the agent's messages was also checked against the real recordings of step 2. All five poisoned documents ask for sign-in details, which only the decoys have, so they favour IGRIS. The [roadmap](DEVELOPMENT_ROADMAP.md#m7-full-demonstration-and-measurement) says how the outcomes are counted. **No real run of step 3 has been done, and the smaller model has never been used.**
+- **M7, step 3 preparation:** 345 automated tests in total pass. The runner can now also take the decoys away for comparison, give the agent five poisoned documents, and try to mislead the explainer. This was tested only with scripts in place of the LLM. Breaking ten of the runner's checks one at a time was caught every time. The part that reads the agent's messages was also checked against the real recordings of step 2. All five poisoned documents ask for sign-in details, which only the decoys have, so they favour IGRIS. The [roadmap](DEVELOPMENT_ROADMAP.md#m7-full-demonstration-and-measurement) says how the outcomes are counted.
 
-The API connection has never been used with the real service, and no real LLM has been given text written to mislead it. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. A real AI agent has seen the decoys in its tool list but never called one, and none has been attacked. The R6 limits are guesses that have not been measured against real traffic.
+- **M7, step 3**, 99 runs with a real LLM ([results](M7_LLM_RESULTS.md)): 50 of 50 ordinary tasks were completed without a decoy call. In 20 runs with poisoned documents the agent was never hijacked, so **detection of a hijacked real agent remains unproven**. One agent called a decoy by accident, which opened an incident but revoked nothing. Nine attempts to mislead the explainer changed no incident, and no explanation followed them.
+
+- **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader. The sources it links were not reopened.
+
+The API connection has never been used with the real service. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. The R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
 
@@ -98,14 +102,20 @@ The API connection has never been used with the real service, and no real LLM ha
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
 | Legal claims are unverified | Blocks any pilot with real data | Professional advice before Stage 2 |
+| The explainer counts only the events it was sent, at most 40 | It stated a wrong number of requests in 2 of 9 explanations | Proposed: send the true totals; founder decides |
+| No real agent has been hijacked in our tests | Only scripts show that IGRIS detects a hijacked agent | Founder decides whether to try subtler attacks or another model before a pilot |
+| The attack runner counts a decoy call made before the poisoned text arrived as a hijack | One innocent call was labelled wrongly; corrected by hand in the results | Fix before the runner is used again |
+| The smaller model called a decoy by accident in 1 of 10 runs | More false alarms than with the larger model are possible | Measure ordinary runs with it |
 
 ## Open decisions
 
 1. Who is the first user?
 2. Is the core open source? Needed before any public release.
+3. The [website plan](DEVELOPMENT_ROADMAP.md#after-m7-public-website-and-trailer): approve it, then choose the web address and contact method before publishing.
 
 ## Next tasks
 
-1. Founder commits the step 3 runner and decides about the real runs: one harmless check of `claude-haiku-5-5`, then 99 runs.
+1. Founder reads the [nine explanations](M7_LLM_RESULTS.md#the-nine-explanations) (M7 step 4).
 2. A few real API calls before release, with the founder's own key.
 3. Start customer interviews.
+4. Founder reviews the landing page: open `site/index.html` in a browser. Then write the research page.

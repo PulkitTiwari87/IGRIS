@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. M1 to M6 tests exist in `tests/`, and M7 without an LLM. Five ordinary runs with a real agent are done; the rest is planned.
+**Status:** Approved by founder 2026-12-27. M1 to M6 tests exist in `tests/`, and M7 without an LLM. The runs with a real agent are done once; see the [results](M7_LLM_RESULTS.md).
 **Date:** 2026-12-27
 
 ## Principles

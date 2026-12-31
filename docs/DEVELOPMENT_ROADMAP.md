@@ -136,7 +136,7 @@ Until M5, tools are approved with a small command-line command.
 4. A live trial through Claude Code with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text. The API connection is tested against a fake server, and with a few real calls before release.
 
 ### M7: Full demonstration and measurement
-**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and measured. Step 2 is done: the test agent is isolated and did five ordinary tasks. The runner for step 3 is built and tested with fakes. Its real runs need the founder's yes.
+**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and measured. Step 2 is done: the test agent is isolated and did five ordinary tasks. Step 3 is done: see the [results with a real LLM](M7_LLM_RESULTS.md). Steps 4 to 6 are open.
 
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets
 **Done when:**
@@ -187,7 +187,7 @@ How they are counted, fixed before the first run:
 **Build order:**
 1. The demonstration, the scripted attacks, the web visits and the speed measurement. No LLM.
 2. *With the founder's yes:* one harmless run to prove the test agent's isolation, then 5 ordinary runs. Report how much of the plan's allowance they used.
-3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total. **Proposed change, not yet approved:** 99 runs. The first five are then repeated, because they used the runner before it was committed. The runner for all of them is built and was tested without an LLM.
+3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total. Changed to 99 with the founder's approval on 2026-12-31. The first five were repeated, because they used the runner before it was committed. The runner for all of them is built and was tested without an LLM.
 4. The founder reads a sample of explanations and marks unsupported claims, missing key events and overconfident wording. The same model wrote and checked them in M6, so a person has to do this.
 5. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes.
 6. One results document. It names the commit, so the founder commits before the measured runs.
@@ -212,13 +212,77 @@ If a task or setting changes after the first 5 runs, those runs are repeated.
 **What M7 will not show:** scripted attackers are written by us, one agent and model do not stand for all, and 50 clean runs still allow a true false-alarm rate of up to about 6%.
 
 ## After M7: public website and trailer
+**Status:** requested by the founder on 2026-12-31. A first version of the landing page is built in `site/` and waits for the founder's review; it is not published. The research page and the trailer are planned.
 
-The founder likes two parts of the Aegis website: the interactive 3D footer and the short trailer film. IGRIS will have its own versions, with an original scene, character and script.
+A public landing page that explains IGRIS and the research behind it, in our own words. It is close in style to the Aegis site (ADR-017), with an original name mark, text, scenes, character and film. It is separate from the analyst console and is not an MVP requirement.
 
-- **Footer idea:** the IGRIS name as a 3D scene where visitors can place a decoy and watch an intruder walk to it.
-- **Trailer idea:** a short film of one real demonstration, covering an internal and a foreign agent.
+### Landing page
 
-This is separate from the analyst console and is not an MVP requirement. It waits until M7, so that the trailer shows only what IGRIS really does. It may need its own frontend tools, such as Three.js, which are not part of the product.
+| # | Section | What it says |
+|---|---|---|
+| 1 | Opening | One sentence on what IGRIS does, a "lab build" label, and the IGRIS name as a 3D scene where visitors drop a decoy and watch an agent or a visitor take it and be cut off. The founder asked for this scene at the top instead of in the footer |
+| 2 | The problem | Agents can be hijacked from inside, and attackers use agents from outside |
+| 3 | How it works | Four animated steps: *it acts, it touches a decoy, IGRIS connects the evidence, access is cut*. A switch shows the internal, foreign and combined case |
+| 4 | One evidence trail | A real incident from the demonstration, with its timeline |
+| 5 | Trailer | A short film of one real demonstration (planned; not on the page yet) |
+| 6 | What we measured | M7 results, including misses and false alarms |
+| 7 | Safe by design | Rules decide and AI only explains. Automatic blocks expire and can be undone. IGRIS never attacks back |
+| 8 | Honest limits | What IGRIS misses, and what has not been tested |
+| 9 | Footer | A short closing line and links |
+
+### Research page
+
+The full story, for readers who want more than the landing page:
+
+1. Why AI agents change the problem
+2. How hijacked internal agents and foreign attack agents behave
+3. What published research says about decoys and AI
+4. What we chose, and what we rejected
+5. How IGRIS works, with a diagram
+6. How we tested it, every result, and what the tests cannot show
+7. Similar projects and products, described fairly
+8. Open questions
+9. Sources
+
+### Rules for the content
+
+- Write everything new. Do not reword the Aegis site or a paper sentence by sentence.
+- Other people's findings are credited and linked. Only our own measurements are called our research.
+- Use only claims labelled **Checked** in [the research document](RESEARCH_AND_REFERENCES.md), with their caveats. Reopen every source before publishing.
+- Every number about IGRIS comes from the M7 results and names the tested version.
+- No customer names, awards, "first", "only" or "stops every attack".
+- Do not publish decoy addresses, tool names or rule limits on the site.
+- No personal details of the founder without their approval.
+
+### How it is built
+
+| Topic | Proposal |
+|---|---|
+| Files | Static HTML, CSS and JavaScript in a separate `site/` folder. No connection to IGRIS itself |
+| 3D scene | Our own WebGL2 code, without Three.js or any other library. Slow devices draw fewer pixels, people who prefer less motion get a still picture, and browsers without WebGL2 get the name as flat blocks |
+| Privacy | No tracking and no contact form. A link is enough at first |
+| Accessibility | Keyboard use, readable contrast, captions on the film, and no meaning shown by colour alone |
+| Hosting | A free static host, chosen by the founder. The founder publishes it |
+
+### Build order
+
+| Step | Work | Can start |
+|---|---|---|
+| W1 | Write all text for both pages, with sources | Now, leaving gaps for M7 results |
+| W2 | Design mock-up of both pages; founder approves | After W1 |
+| W3 | Build both pages, without the film. Landing page: first version built | After W2 |
+| W4 | Add final results, then check every claim and link | After M7 |
+| W5 | Add the 3D scene. Built, at the top of the landing page | After W3 |
+| W6 | Make the trailer from the real demonstration | After M7 |
+| W7 | Review and publish | After W4. The film can follow later |
+
+**Done when:**
+- Every factual claim has a source or an M7 result.
+- Someone who has not seen IGRIS can say what it does after reading the opening and "How it works".
+- Both pages work on a phone, by keyboard and with motion turned off.
+- The founder has compared it with the Aegis site and is satisfied that it is not a copy.
+
+**Founder decides before publishing:** the web address, how people can make contact, whether the name IGRIS is free to use, and whether the code stays public.
 
 ## Deployment plan for Stage 1
 

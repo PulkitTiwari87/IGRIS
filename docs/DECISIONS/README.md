@@ -307,11 +307,12 @@ IGRIS also checks the start-up report of every run. If it shows any tool, server
 - A planted hook did not run, and a planted project file and MCP server had no visible effect. There was no control run to show that they work without these options, because that would also load the founder's own hooks and servers.
 - The email address does reach the model, and the agent repeated it when asked about its instructions. It did not reach IGRIS's events in any of the six runs. A later run could still put it in a tool call, so every run is searched for it.
 - The runner checks the tools, servers, skills, commands and hooks at every start, and stops the agent at once if anything differs.
+- `claude-haiku-5-5` passed the same check on commit `6bcc5c0`, before the 99 runs of M7 step 3.
 - Not checked: Claude Code reports a local message channel and its built-in helper agents at the start. No tool to use either was listed.
 
 **Why Sonnet:** a middle choice in price and strength. This is a judgement, not a measurement.
 **Alternative:** our own small agent using the API. We would control everything it sends, but it needs a paid key and more code.
-**Cost:** plan allowance. The five runs took 4 to 11 seconds each and would have cost about $0.06 together at API prices, by Claude Code's own estimate. Their share of the plan's allowance could not be read: Claude Code gave no percentage, and the plan's own figures include other use. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
+**Cost:** plan allowance. The five runs took 4 to 11 seconds each and would have cost about $0.06 together at API prices, by Claude Code's own estimate. Their share of the plan's allowance could not be read: Claude Code gave no percentage, and the plan's own figures include other use. The 99 later runs used at most 12% of the 5-hour limit of a Pro plan. No new packages. Whether personal plans may be used for our own local tests is still unverified (ADR-023).
 
 ## M2 measurements
 
