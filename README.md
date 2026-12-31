@@ -2,7 +2,7 @@
 
 IGRIS is a planned defensive security tool against hostile AI agents. It aims to detect both an organisation's own agents being hijacked and foreign agents attacking from outside, show the evidence, and contain them under explicit policy.
 
-> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Fixed rules open incidents, revoke test tokens and block addresses temporarily after a fake credential is used. The console and explanations are not built yet. See [project status](docs/PROJECT_STATUS.md).
+> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Fixed rules open incidents, revoke test tokens and block addresses temporarily after a fake credential is used. An analyst console shows both sides and takes decisions. Explanations are not built yet. See [project status](docs/PROJECT_STATUS.md).
 
 ## First demonstration
 
@@ -29,22 +29,14 @@ Put two random secrets in `.env`, as the file explains. Then start each of these
 ```
 
 - **Web guard:** open `http://127.0.0.1:8300`. Opening the web app directly on port 8001 is refused.
-- **MCP proxy:** agents connect to `http://127.0.0.1:8100/mcp` with a token from `python -m igris token <agent-name>`.
-- **Tools:** they stay hidden until approved. Use `python -m igris tools --full`, then `python -m igris approve <hash>`.
-
+- **MCP proxy:** agents connect to `http://127.0.0.1:8100/mcp` with a token created in the console.
+- **Tools:** they stay hidden until approved in the console.
 - **Decoys:** three decoy tools are always listed among the approved ones, and `serve` prints the three decoy pages it placed. Any request carrying a fake credential from a decoy is stopped.
+- **Console:** set a password once with `python -m igris password`, then open `http://igris.localhost:8200`. Review incidents, approve tools, create agents and undo blocks there.
 
-- **Incidents:** decide them from the command line until the console is built:
+The same decisions work from the command line. See `python -m igris --help`.
 
-```text
-python -m igris incidents                       # incidents and active blocks
-python -m igris incident 1                      # timeline of incident 1
-python -m igris incident 1 --approve            # revoke the token or block the address
-python -m igris incident 1 --reject --note "why"
-python -m igris unblock 1 --note "why"          # end block 1 now
-```
-
-In the lab, every visitor has the address 127.0.0.1, so using a web decoy's credential blocks you as well for 15 minutes. End it with `unblock`, or set `IGRIS_NEVER_BLOCK=127.0.0.1` in `.env`.
+In the lab, every visitor has the address 127.0.0.1, so using a web decoy's credential blocks you as well for 15 minutes. End it on the console's Blocks page, or set `IGRIS_NEVER_BLOCK=127.0.0.1` in `.env`.
 
 Run all tests with `.venv/Scripts/python -m pytest`.
 

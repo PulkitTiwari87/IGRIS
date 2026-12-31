@@ -1,6 +1,6 @@
 # IGRIS AI: Security Model
 
-**Status:** Approved by founder 2026-12-27. Controls for tokens, events, blocks, tool approval, the proxy, the web guard, decoys and policy are built (M1 to M4); console and LLM controls are planned.
+**Status:** Approved by founder 2026-12-27. Controls for tokens, events, blocks, tool approval, the proxy, the web guard, decoys and policy are built (M1 to M4). Console controls are built and await founder review (M5); LLM controls are planned.
 **Date:** 2026-12-27
 
 The [threat model](THREAT_MODEL.md) says what could go wrong. This document sets the rules IGRIS must follow. IDs such as T8 refer to the threat model.
@@ -141,4 +141,6 @@ Pattern-based redaction will miss some secrets. **Stage 1 must therefore use syn
 - Local traffic uses plain HTTP. Any use beyond one machine needs TLS.
 - One analyst account means approvals are not separated between people.
 - Agents that avoid the proxy are not monitored.
+- Any program on the same computer can use up the console's login attempts for a while. Sessions that are already open continue, and so does the command line.
+- Tool review reveals invisible characters, but not letters that merely look alike.
 - The web guard listens on local addresses only. It must not face the internet in Stage 1.

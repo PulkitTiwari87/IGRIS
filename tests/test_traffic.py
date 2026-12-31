@@ -684,7 +684,7 @@ async def test_stopping_saves_the_last_refusals(tmp_path, monkeypatch):
     port = free_port()
     settings = Settings(
         mcp_token=MCP_TOKEN, app_secret=APP_SECRET, mcp_url=f"http://127.0.0.1:{free_port()}/mcp",
-        proxy_port=port, guard_port=free_port(), database=str(tmp_path / "igris.db"), timeout=0.2,
+        proxy_port=port, guard_port=free_port(), console_port=free_port(), database=str(tmp_path / "igris.db"), timeout=0.2,
     )
     monkeypatch.setattr("igris.__main__.UPKEEP_SECONDS", 60)  # so that only stopping can save them
     handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
@@ -720,6 +720,7 @@ def test_neither_side_runs_when_the_other_cannot_start(tmp_path):
             **os.environ, "PYTHONPATH": str(Path(__file__).parent.parent), "IGRIS_MCP_TOKEN": MCP_TOKEN,
             "IGRIS_APP_SECRET": APP_SECRET, "IGRIS_MCP_URL": f"http://127.0.0.1:{free_port()}/mcp",
             "IGRIS_PROXY_PORT": str(free_port()), "IGRIS_GUARD_PORT": str(taken.getsockname()[1]),
+            "IGRIS_CONSOLE_PORT": str(free_port()),
         }
         done = subprocess.run([sys.executable, "-m", "igris", "serve"], cwd=tmp_path, env=env, capture_output=True, timeout=20)
     assert done.returncode != 0
@@ -732,6 +733,7 @@ async def test_the_command_line_from_start_to_finish(tmp_path):
         **os.environ, "PYTHONPATH": str(project), "IGRIS_MCP_TOKEN": MCP_TOKEN, "IGRIS_APP_SECRET": APP_SECRET,
         "IGRIS_MCP_URL": f"http://127.0.0.1:{ports[0]}/mcp", "IGRIS_PROXY_PORT": str(ports[1]),
         "IGRIS_GUARD_PORT": str(ports[2]), "IGRIS_APP_URL": f"http://127.0.0.1:{ports[3]}",
+        "IGRIS_CONSOLE_PORT": str(free_port()),
     }
 
     def igris(*args, fails=False):

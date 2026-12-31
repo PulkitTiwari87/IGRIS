@@ -1,0 +1,341 @@
+{# Every page of the console. Values are escaped automatically; "visible" also reveals hidden characters. #}
+{% macro token_field() %}<input type="hidden" name="form_token" value="{{ form_token }}">{% endmacro %}
+
+{% macro menu(current) %}
+<a href="/"{% if current == "overview" %} aria-current="page"{% endif %}>Overview</a>
+<a href="/incidents"{% if current == "incidents" %} aria-current="page"{% endif %}>Incidents</a>
+<a href="/tools"{% if current == "tools" %} aria-current="page"{% endif %}>Tools{% if to_review %} ({{ to_review }} to review){% endif %}</a>
+<a href="/agents"{% if current == "agents" %} aria-current="page"{% endif %}>Agents</a>
+<a href="/blocks"{% if current == "blocks" %} aria-current="page"{% endif %}>Blocks{% if active_blocks %} ({{ active_blocks }} active){% endif %}</a>
+{% endmacro %}
+
+{% macro about(i) %}
+{% if i.agent_id %}<span class="who agent">{{ i.agent_id|visible }}</span>
+{%- elif i.source %}<span class="who visitor">{{ i.source|visible }}</span>
+{%- else %}<span class="who agent">{{ i.tool|visible }}</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro undo(block_id) %}
+<form method="post" action="/blocks/{{ block_id }}/undo">{{ token_field() }}<button class="btn">Undo block</button></form>
+{% endmacro %}
+
+{% macro rows() %}
+{% for e in events %}
+{% set kind, name = wording.who(e) %}
+<tr{% if e.label is defined and e.label == "trigger" %} class="trigger"{% endif %}>
+  <td class="mono"><time datetime="{{ e.time }}">{{ e.time|clock }}</time></td>
+  <td class="who {{ kind }}">{{ name }}</td>
+  <td>{{ wording.sentence(e) }}{% if wording.tag(e) %} <span class="tag suspect">{{ wording.tag(e) }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+{% endmacro %}
+
+{% macro summary() %}
+<section class="panel" aria-labelledby="waiting">
+  <div class="top"><h2 id="waiting">Needs your decision ({{ waiting_count + (1 if new_tools else 0) }})</h2></div>
+  {% for i in waiting %}
+  <div class="item">
+    <h3>{{ i.reasons }}</h3>
+    {% if i.tool_id %}
+    <a class="btn main" href="/tools#tool-{{ i.tool_id }}">Review</a>
+    <p class="meta">{{ about(i) }}, {{ i.opened_at|clock }}. The tool is off until you decide.</p>
+    {% else %}
+    <a class="btn main" href="/incidents/{{ i.id }}">Review</a>
+    <p class="meta">{{ about(i) }}, {{ i.opened_at|clock }}. {{ i.confidence|capitalize }} confidence. Suggests {{ "revoking its token" if i.agent_id else "a temporary block" }}.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if waiting_count > waiting|length %}
+  <p class="item meta">Only the newest {{ waiting|length }} are shown. <a href="/incidents">All incidents</a></p>
+  {% endif %}
+  {% if new_tools %}
+  <div class="item">
+    <h3>{{ new_tools }} new tool {{ "definition" if new_tools == 1 else "definitions" }} to review</h3>
+    <a class="btn main" href="/tools">Review</a>
+    <p class="meta">Agents cannot use a tool until you approve it.</p>
+  </div>
+  {% endif %}
+  {% if not waiting and not new_tools %}<p class="item meta">Nothing is waiting for you.</p>{% endif %}
+</section>
+<section class="panel" aria-labelledby="automatic">
+  <div class="top"><h2 id="automatic">Handled automatically</h2><a href="/incidents">All incidents</a></div>
+  {% for i in automatic %}
+  <div class="item">
+    <h3><a href="/incidents/{{ i.id }}">{{ i.reasons }}</a></h3>
+    {% if i.block_id %}{{ undo(i.block_id) }}{% endif %}
+    <p class="meta">{{ about(i) }}, {{ i.decided_at|clock }}.
+      {% if i.block_id %}Blocked for {{ wording.minutes_left(i.blocked_until) }} more min.
+      {% elif i.source %}The block has ended.
+      {% elif i.agent_id %}Its token was revoked.
+      {% else %}The definition had been rejected before.{% endif %}</p>
+  </div>
+  {% else %}
+  <p class="item meta">Nothing yet.</p>
+  {% endfor %}
+</section>
+{% endmacro %}
+
+{% macro captured(text) %}<div class="captured">{{ text }}</div>{% endmacro %}
+
+{% macro cut(shown, total) %}
+{% if total > shown %}<p class="item meta">Only {{ shown }} of {{ total }} are shown.</p>{% endif %}
+{% endmacro %}
+
+{% macro decision() %}
+<aside class="panel decide" aria-labelledby="decision">
+  {% if incident.status != "awaiting_decision" %}
+  <h2 id="decision">{{ wording.STATUS[incident.status] }}</h2>
+  <p>Decided {{ incident.decided_at|clock }} UTC. A decided incident cannot change.</p>
+  {% if incident.block_id %}
+  <p>The address is blocked for {{ wording.minutes_left(incident.blocked_until) }} more min.</p>
+  {{ undo(incident.block_id) }}
+  {% elif incident.agent_id and token == "Revoked" %}
+  <p>A revoked token can't be restored. You can create a new agent.</p>
+  <a class="btn" href="/agents">Agents</a>
+  {% endif %}
+  {% elif incident.tool_id %}
+  <h2 id="decision">Decide on the tools page</h2>
+  <p>The tool is off until you approve or reject its new definition.</p>
+  <a class="btn main" href="/tools#tool-{{ incident.tool_id }}">Review the tool</a>
+  {% else %}
+  {% if incident.agent_id %}
+  <h2 id="decision">Revoke {{ incident.agent_id|visible }}'s token?</h2>
+  <p>This is a warning sign, not proof. {{ "The agent keeps working until you decide." if token == "Valid" else "Its token is already " ~ token|lower ~ "." }}</p>
+  <ul><li>Its next request is refused.</li><li>The token can't be restored. You can create a new agent.</li></ul>
+  {% else %}
+  <h2 id="decision">Block {{ incident.source|visible }} for {{ minutes }} min?</h2>
+  <p>This is a warning sign, not proof. The visitor is not blocked until you decide.</p>
+  <ul><li>Other people behind the same address are blocked too.</li><li>The block ends by itself, and you can undo it.</li></ul>
+  {% endif %}
+  <form method="post">
+    {{ token_field() }}
+    <label for="note">Note (needed to reject)</label>
+    <textarea id="note" name="note" maxlength="2000"></textarea>
+    <button class="btn main" formaction="/incidents/{{ incident.id }}/approve">{{ "Revoke token" if incident.agent_id else "Block address" }}</button>
+    <button class="btn" formaction="/incidents/{{ incident.id }}/reject">Reject and dismiss</button>
+  </form>
+  {% endif %}
+</aside>
+{% endmacro %}
+
+{% if view == "rows" %}{{ rows() }}
+{% elif view == "summary" %}{{ summary() }}
+{% elif view == "menu" %}{{ menu(current) }}
+{% else %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGRIS</title>
+<link rel="stylesheet" href="/static/console.css">
+<script src="/static/console.js" defer></script>
+</head>
+<body>
+{% if form_token %}
+<header>
+  <span class="word">IGRIS</span>
+  <nav id="menu" aria-label="Pages">{{ menu("incidents" if view == "incident" else view) }}</nav>
+  <form method="post" action="/logout">{{ token_field() }}<button class="btn">Log out</button></form>
+</header>
+{% endif %}
+<main>
+
+{% if view == "login" %}
+<form class="panel narrow" method="post" action="/login">
+  <h1>IGRIS</h1>
+  <label for="password">Analyst password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <button class="btn main">Log in</button>
+</form>
+
+{% elif view == "problem" %}
+<section class="panel narrow"><h1>{{ message }}</h1><a href="{{ back }}">Go back</a></section>
+
+{% elif view == "overview" %}
+<h1 class="unseen">Overview</h1>
+<div class="home">
+  <div class="stack" id="summary">{{ summary() }}</div>
+  <section class="panel" aria-labelledby="events">
+    <div class="top">
+      <h2 id="events">Events</h2>
+      <nav class="chips" aria-label="Show">
+        {% for key, (label, _) in FILTERS.items() %}
+        <a href="/?show={{ key }}"{% if key == show %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    <p class="item meta" id="stopped" role="alert" hidden>Updates have stopped. Reload the page.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th></tr></thead>
+      <tbody id="rows" data-last="{{ last }}" data-show="{{ show }}">{{ rows() }}</tbody>
+    </table></div>
+    {% if not events %}<p class="item meta" id="empty">None in the latest {{ "{:,}".format(searched) }} events.</p>{% endif %}
+  </section>
+</div>
+
+{% elif view == "incidents" %}
+<section class="panel">
+  <div class="top"><h1>Incidents</h1></div>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Opened (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th><th scope="col">Confidence</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for i in incidents %}
+    <tr><td class="mono">{{ i.opened_at|clock }}</td><td>{{ about(i) }}</td><td><a href="/incidents/{{ i.id }}">{{ i.reasons }}</a></td><td>{{ i.confidence|capitalize }}</td><td>{{ wording.STATUS[i.status] }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if not incidents %}<p class="item meta">No incidents yet.</p>{% endif %}
+  {{ cut(incidents|length, total) }}
+</section>
+
+{% elif view == "incident" %}
+<div class="incident">
+  <div class="stack">
+    <section class="panel head">
+      <a href="/">Back to the overview</a>
+      <h1>{{ about(incident) }} {{ incident.reasons }}</h1>
+      <dl class="facts">
+        <div><dt>Incident</dt><dd>{{ incident.id }}</dd></div>
+        <div><dt>Status</dt><dd>{{ wording.STATUS[incident.status] }}</dd></div>
+        <div><dt>Confidence</dt><dd>{{ incident.confidence|capitalize }}</dd></div>
+        <div><dt>Rules</dt><dd>{{ rules|join(", ") }}</dd></div>
+        {% if patterns %}<div><dt>Pattern</dt><dd>{{ patterns|unique|join(", ")|visible }}</dd></div>{% endif %}
+        {% if token %}<div><dt>Token</dt><dd>{{ token }}</dd></div>{% endif %}
+        {% if related %}<div><dt>Same canary used in</dt><dd>{% for n in related %}<a href="/incidents/{{ n }}">Incident {{ n }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="story">
+      <div class="top"><h2 id="story">What happened</h2><span class="muted">Times are UTC</span></div>
+      {% if left_out %}<p class="item meta">{{ left_out }} steps in the middle are left out here. See all events below.</p>{% endif %}
+      <ol class="steps">
+      {% for s in steps %}
+        {% set e = s.event %}
+        {% set kind, name = wording.who(e) %}
+        <li><span class="n">{{ loop.index }}</span>
+          <div class="body">
+            <h3>{{ s.title }}</h3>
+            {% if e.label == "preceding content" %}<p><span class="tag">Preceding content</span> <span class="muted">Came shortly before. Not proven to be the cause.</span></p>{% endif %}
+            <p>{% if e.label == "trigger" %}<span class="tag suspect">Trigger</span> {% endif %}<span class="who {{ kind }}">{{ name }}</span>: {{ wording.sentence(e) }}</p>
+            {% if s.captured %}{{ captured(s.captured) }}{% endif %}
+          </div>
+          <time class="mono muted" datetime="{{ e.time }}">{{ e.time|clock }}</time></li>
+      {% endfor %}
+      </ol>
+    </section>
+    <details class="panel">
+      <summary class="top">All {{ events|length }} events around this incident</summary>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th></tr></thead>
+        <tbody>{{ rows() }}</tbody>
+      </table></div>
+      <p class="item"><a href="/incidents/{{ incident.id }}/export">Download as JSON</a></p>
+    </details>
+  </div>
+  {{ decision() }}
+</div>
+
+{% elif view == "tools" %}
+<div class="stack">
+  <h1>Tools</h1>
+  {% for t in tools %}
+  {% if t.status == "pending" %}
+  <section class="panel" id="tool-{{ t.id }}">
+    <div class="top"><h2><code>{{ t.name|visible }}</code></h2><span>{{ "Changed since it was approved" if t.changed else "New" }}. Waiting for your decision</span></div>
+    <div class="review">
+      {% if t.view.hidden %}<p><span class="tag suspect">Hidden characters: {{ t.view.hidden }}</span> Each invisible or unusual spacing character is shown as its code, such as <span class="code-point">U+200B</span>.</p>{% endif %}
+      {% for c in t.view.changes %}
+      <div class="compare">
+        <h3>What changed in <code>{{ c.part }}</code></h3>
+        <div><p class="muted">Before</p><div class="captured">{{ c.before[0] }}<del>{{ c.before[1] }}</del>{{ c.before[2] }}</div></div>
+        <div><p class="muted">Now</p><div class="captured">{{ c.after[0] }}<ins>{{ c.after[1] }}</ins>{{ c.after[2] }}</div></div>
+      </div>
+      {% endfor %}
+      <h3>Full definition</h3>
+      {{ captured(t.view.text) }}
+      <p class="muted">Agents read this text as instructions. First seen {{ t.first_seen_at|clock }} UTC. Hash <code>{{ t.definition_hash }}</code></p>
+      {% if t.taken %}<p>Another definition of this tool is approved, so this one can only be rejected.</p>{% endif %}
+      <form method="post" class="row">
+        {{ token_field() }}<input type="hidden" name="definition_hash" value="{{ t.definition_hash }}">
+        {% if not t.taken %}<button class="btn main" formaction="/tools/{{ t.id }}/approve">Approve this definition</button>{% endif %}
+        <button class="btn" formaction="/tools/{{ t.id }}/reject">Reject</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+  {% endfor %}
+  <section class="panel">
+    <div class="top"><h2>Decided</h2></div>
+    {% for t in tools if t.status != "pending" %}
+    <details class="item block" id="tool-{{ t.id }}">
+      <summary><code>{{ t.name|visible }}</code> {{ {"approved": "Approved", "rejected": "Rejected", "replaced": "Replaced by a newer definition"}[t.status] if not t.is_decoy else "Served by IGRIS" }}{% if t.is_decoy %} <span class="tag suspect">Decoy</span>{% endif %}</summary>
+      {{ captured(t.view.text) }}
+    </details>
+    {% else %}
+    <p class="item meta">None yet.</p>
+    {% endfor %}
+    {{ cut(tools|length, total) }}
+  </section>
+</div>
+
+{% elif view == "agents" %}
+<div class="stack">
+  <h1>Agents</h1>
+  {% if new_token %}
+  <section class="panel review">
+    <h2>Token for {{ new_agent|visible }}</h2>
+    <p>Copy it now. IGRIS keeps only a hash, so it can't be shown again.</p>
+    {{ captured(new_token) }}
+    <p><a href="/agents">Done</a></p>
+  </section>
+  {% else %}
+  <form class="panel review row" method="post" action="/agents">
+    {{ token_field() }}
+    <div><label for="id">New agent's ID</label><input id="id" name="id" required maxlength="64" pattern="[a-z0-9][a-z0-9\-]*" title="Lower-case letters, digits and hyphens"></div>
+    <div><label for="hours">Token lasts (hours)</label><input id="hours" name="expires_in_hours" type="number" min="1" max="720" value="8" required></div>
+    <button class="btn main">Create agent</button>
+  </form>
+  <section class="panel">
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Agent</th><th scope="col">Token</th><th scope="col">Expires (UTC)</th><th scope="col">Revoke</th></tr></thead>
+      <tbody>
+      {% for a in agents %}
+      <tr><td class="who agent">{{ a.id }}</td><td>{{ a.state }}</td><td class="mono">{{ a.expires_at|clock }}</td>
+        <td>{% if a.state != "Revoked" %}<details><summary>Revoke token</summary>
+          <form class="row" method="post" action="/agents/{{ a.id }}/revoke">{{ token_field() }}
+            <div><label for="why-{{ a.id }}">Reason</label><input id="why-{{ a.id }}" name="reason" required maxlength="500"></div>
+            <button class="btn">Revoke for good</button></form></details>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if not agents %}<p class="item meta">No agents yet.</p>{% endif %}
+    {{ cut(agents|length, total) }}
+  </section>
+  {% endif %}
+</div>
+
+{% elif view == "blocks" %}
+<section class="panel">
+  <div class="top"><h1>Blocks</h1></div>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Started (UTC)</th><th scope="col">Address</th><th scope="col">State</th><th scope="col">Started by</th><th scope="col">Incident</th><th scope="col">Undo</th></tr></thead>
+    <tbody>
+    {% for b in blocks %}
+    <tr><td class="mono">{{ b.created_at|clock }}</td><td class="who visitor">{{ b.source }}</td>
+      <td>{% if b.state == "active" %}Active for {{ wording.minutes_left(b.expires_at) }} more min{% elif b.state == "undone" %}Undone {{ b.undone_at|clock }}{% else %}Ended {{ b.expires_at|clock }}{% endif %}</td>
+      <td>{{ "A rule" if b.automatic else "An analyst" }}</td><td><a href="/incidents/{{ b.incident_id }}">Incident {{ b.incident_id }}</a></td>
+      <td>{% if b.state == "active" %}{{ undo(b.id) }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if not blocks %}<p class="item meta">No blocks yet.</p>{% endif %}
+  {{ cut(blocks|length, total) }}
+</section>
+{% endif %}
+
+</main>
+</body>
+</html>
+{% endif %}

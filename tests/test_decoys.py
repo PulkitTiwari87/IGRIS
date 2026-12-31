@@ -360,7 +360,7 @@ async def test_decoys_move_away_from_real_pages(w, tmp_path):
     with pytest.raises(NoFreePath):
         await w.guard.choose_decoys()
     with pytest.raises(ValueError, match="every possible path"):  # and IGRIS refuses to start
-        settings = replace(w.settings, database=str(tmp_path / "x.db"), proxy_port=free_port(), guard_port=free_port())
+        settings = replace(w.settings, database=str(tmp_path / "x.db"), proxy_port=free_port(), guard_port=free_port(), console_port=free_port())
         await asyncio.wait_for(serve(settings), 5)
 
 

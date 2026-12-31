@@ -80,7 +80,7 @@ A block is active until `expires_at` or `undone_at`, whichever comes first. Expi
 
 Columns match the [event schema](EVENT_SCHEMA.md). `data` is stored as JSON text. Database triggers refuse updates, deletes and replacing an existing row.
 
-Indexes: `(agent_id, id)`, `(source, id)`, `(incident_id, id)` and `(call_id)`.
+Indexes: `(agent_id, id)`, `(source, id)`, `(incident_id, id)` and `(call_id)`. Two small ones cover only used canaries `(incident_id)` and tool decisions `(tool, id)`.
 
 ### `incidents`
 
@@ -97,6 +97,10 @@ Indexes: `(agent_id, id)`, `(source, id)`, `(incident_id, id)` and `(call_id)`.
 | `opened_at` | text | UTC |
 | `decided_at` | text, optional | UTC |
 | `explanation` | text, optional | Latest valid explanation, as JSON |
+
+### `console_password`
+
+One row at most. `hash` holds a random salt and the scrypt hash of the analyst password. Sessions are kept in memory only.
 
 ## Allowed status changes
 

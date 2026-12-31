@@ -1,7 +1,8 @@
-"""Command line: python -m igris <command>. Tools are approved here until the console exists (M5)."""
+"""Command line: python -m igris <command>. The console does the same work in a browser."""
 
 import argparse
 import asyncio
+import getpass
 import json
 import logging
 import signal
@@ -13,11 +14,12 @@ import uvicorn
 
 from igris import store
 from igris.blocks import record_expired_blocks, undo_block
+from igris.console import Console, set_password
 from igris.guard import NoFreePath, WebGuard
 from igris.incidents import RULES, decide_incident, find_incident, related_incidents, rules_met, timeline
 from igris.limits import Refusals
 from igris.proxy import McpProxy
-from igris.settings import Settings
+from igris.settings import CONSOLE_HOST, Settings
 from igris.tokens import issue_token, revoke_token
 from igris.tools import DecisionRefused, decide_tool
 
@@ -75,7 +77,12 @@ async def serve(settings: Settings):
     except Exception as error:
         log.warning("no decoy pages until the web app can be reached (%s)", type(error).__name__)
 
-    servers = [server(proxy, settings.proxy_port, lifespan="on"), server(guard, settings.guard_port, lifespan="off")]
+    servers = [
+        server(proxy, settings.proxy_port, lifespan="on"), server(guard, settings.guard_port, lifespan="off"),
+        server(Console(db, settings), settings.console_port, lifespan="off"),
+    ]
+    if not db.execute("SELECT 1 FROM console_password").fetchone():
+        log.warning("nobody can log in to the console until you set a password: python -m igris password")
 
     def stop(*_):
         for s in servers:
@@ -88,9 +95,12 @@ async def serve(settings: Settings):
             signal.signal(getattr(signal, name), stop)
     running = [asyncio.create_task(s.serve()) for s in servers]
     helper = asyncio.create_task(upkeep())
-    print(f"MCP proxy: http://127.0.0.1:{settings.proxy_port}/mcp   Web guard: http://127.0.0.1:{settings.guard_port}", flush=True)
+    print(
+        f"MCP proxy: http://127.0.0.1:{settings.proxy_port}/mcp   Web guard: http://127.0.0.1:{settings.guard_port}"
+        f"   Console: http://{CONSOLE_HOST}:{settings.console_port}", flush=True,
+    )
     try:
-        # Both or neither: a stopped side must not leave the other running unnoticed.
+        # All or none: a stopped part must not leave the others running unnoticed.
         await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
     finally:
         stop()
@@ -144,7 +154,8 @@ def show_incident(db, incident_id: int):
 def main():
     parser = argparse.ArgumentParser(prog="igris")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("serve", help="run the MCP proxy and the web guard")
+    commands.add_parser("serve", help="run the MCP proxy, the web guard and the console")
+    commands.add_parser("password", help="set the console password; you are asked for it")
     commands.add_parser("tools", help="list tools and their status").add_argument(
         "--full", action="store_true", help="show whole definitions, with invisible characters escaped"
     )
@@ -172,7 +183,13 @@ def main():
         if args.command == "serve":
             return asyncio.run(serve(settings))
         db = store.connect(settings.database)
-        if args.command == "tools":
+        if args.command == "password":
+            password = getpass.getpass("New console password: ")
+            if password != getpass.getpass("Again: "):
+                raise ValueError("the two passwords differ; nothing was changed")
+            set_password(db, password)
+            print("password set; earlier console sessions have ended")
+        elif args.command == "tools":
             show_tools(db, args.full)
         elif args.command in ("approve", "reject"):
             name = decide_tool(db, args.hash, approve=args.command == "approve")

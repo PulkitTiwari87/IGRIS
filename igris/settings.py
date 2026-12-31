@@ -9,6 +9,9 @@ from igris.blocks import BlockLimits
 from igris.patterns import PatternLimits
 
 
+CONSOLE_HOST = "igris.localhost"  # browsers send this name to this computer; the console's login belongs to it alone
+
+
 def load_env(path=".env"):
     """Adds KEY=value lines from a file to the environment. Variables that are already set win."""
     file = Path(path)
@@ -35,6 +38,7 @@ class Settings:
     database: str = "igris.db"
     proxy_port: int = 8100
     guard_port: int = 8300
+    console_port: int = 8200
     block_limits: BlockLimits = BlockLimits()
     pattern_limits: PatternLimits = PatternLimits()
 
@@ -71,6 +75,7 @@ class Settings:
             database=get("IGRIS_DATABASE", cls.database),
             proxy_port=int(get("IGRIS_PROXY_PORT", cls.proxy_port)),
             guard_port=int(get("IGRIS_GUARD_PORT", cls.guard_port)),
+            console_port=int(get("IGRIS_CONSOLE_PORT", cls.console_port)),
             login_path=get("IGRIS_LOGIN_PATH", cls.login_path),
             block_limits=BlockLimits(
                 never_block=frozenset(a.strip() for a in get("IGRIS_NEVER_BLOCK", "").split(",") if a.strip())

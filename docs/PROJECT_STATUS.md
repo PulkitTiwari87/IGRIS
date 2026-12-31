@@ -1,8 +1,8 @@
 # IGRIS AI: Project Status
 
 **Last updated:** 2026-12-31
-**Phase:** E, incremental build (M4)
-**Code:** Foundation, MCP proxy, web guard, decoys, rules and incidents in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
+**Phase:** E, incremental build (M5, awaiting founder review)
+**Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents and console in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
 
@@ -20,6 +20,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - Milestone M3: decoy tools, decoy pages and canaries
 - Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions
 
+Built, awaiting founder review: milestone M5, the analyst console, with ADR-022.
+
 ## Approved by the founder
 
 - Defensive only, with no x402 in the MVP
@@ -32,6 +34,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M2 and ADR-019
 - M3 and ADR-020
 - M4 and ADR-021
+- M5 console design and the use of Jinja2
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
 ## Tested
@@ -45,7 +48,9 @@ Read this first when joining the project. Update it at the end of every mileston
 
 - **M4**, product code: 164 automated tests in total pass. Breaking 56 rule and response protections one at a time was caught every time, and the 37 from M3 gave the same result as before. An independent review found that a call stopped by a revocation was recorded as a server failure; this is fixed.
 
-The console and explanations remain plans. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
+- **M5**, product code: 224 automated tests in total pass. Breaking 52 console protections one at a time was caught 49 times at first; tests were added for the other three and all are now caught. The real program was also used in one Chromium-based browser: login, live updates, revoking, undoing, a forged request from another address, injected script and phone width.
+
+Explanations remain a plan. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. No real AI agent has met the decoys, and the R6 limits are guesses that have not been measured against real traffic.
 
 ## Known issues
 
@@ -60,6 +65,7 @@ The console and explanations remain plans. No real AI agent has met the decoys, 
 | Many large requests from one address can slow IGRIS | Affects both sides | Stricter limit before a pilot |
 | A canary planted in content can get an agent revoked | A legitimate agent could be interrupted | Accepted in the lab; revisit before a pilot |
 | R4 and R6 counts are lost on restart | A slow attacker could be missed once | Accepted for Stage 1 |
+| A huge tool definition full of hidden characters delays traffic for about a second when the tools page is opened | A malicious tool server could annoy, not break in | Proposed: accept for the lab, limit definition size before a pilot |
 | Real third-party MCP clients are untested | Some may behave differently | Try one before M7 |
 | The MVP is larger with both sides | Later first demonstration | Keep every milestone small and drop "Should" items first |
 | Main differentiator is unconfirmed | Could change the product direction | Competitor comparison and interviews |
@@ -73,6 +79,6 @@ The console and explanations remain plans. No real AI agent has met the decoys, 
 
 ## Next tasks
 
-1. Agree the console's colours, type and main screen layout with the founder.
-2. Build M5, the analyst console, once the design is approved.
+1. Founder reviews M5 and ADR-022.
+2. Choose the LLM provider, then build M6, the explanation.
 3. Start customer interviews.

@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Architecture
 
-**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard, decoys, rules and policy are built (M1 to M4); the console and explainer are planned.
+**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard, decoys, rules and policy are built (M1 to M4). The console is built and awaits founder review (M5); the explainer is planned.
 **Date:** 2026-12-27
 **Builds on:** [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) and [THREAT_MODEL.md](THREAT_MODEL.md). IDs such as T8 refer to the threat model.
 

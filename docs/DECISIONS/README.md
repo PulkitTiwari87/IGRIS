@@ -27,6 +27,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-019 | Check the real server's tools before every call | Accepted |
 | ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Accepted |
 | ADR-021 | How rules count and group activity | Accepted |
+| ADR-022 | How the console is reached and protected | Proposed |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -206,6 +207,18 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Cost:** A restart starts the counts again. Many people behind one address, or a crawler, can reach a limit. Another website can cause a recommendation about an innocent visitor, never a block. R6 misses lookups that skip numbers, a burst split over two counting periods, and an address that sends only requests refused before they are recorded, such as a wrong method.
 **Risk:** Someone who gets a canary from a web decoy can place it in content that an agent reads. If the agent repeats it in a tool call, its token is revoked. This follows the approved policy and stops the agent safely, but it can be used to disturb legitimate agents.
 
+## ADR-022: How the console is reached and protected
+**Proposed, 2026-12-31** (made in M5)
+**Decision:**
+1. The console's address is `http://igris.localhost:8200`, not `http://127.0.0.1:8200`. It still listens on 127.0.0.1 only, and the web guard refuses that name.
+2. The analyst password is hashed with scrypt from the standard library (128 MB for each attempt). It is set with a command that asks for it, never through a file or variable.
+3. Sessions are kept in memory. Logins are limited to five at once, then one every 12 seconds, for everybody together.
+4. Pages are made with Jinja2 3.1, which also installs MarkupSafe.
+
+**Alternatives:** Staying on 127.0.0.1; sessions in the database; writing the HTML by hand.
+**Why:** Browsers share cookies between all ports of one host name. On 127.0.0.1, the console login would also be sent to the web guard and on to the protected web app; a browser check showed another local project's cookie arriving there. Jinja2 was already named in the approved architecture and escapes values by default, which hand-written pages would have to repeat everywhere.
+**Cost:** A browser that does not know `.localhost` names cannot open the console; only the Chromium-based browser in the Claude app has been tried. A restart logs the analyst out. Another program on the same computer can use up the login attempts.
+
 ## M2 measurements
 
 **2026-12-27**, the real proxy and guard on the same laptop as M0. The load generator, both lab servers and IGRIS shared one process, which exaggerates the figures under load.
@@ -242,6 +255,19 @@ Searching an ordinary request for canaries takes under 0.01 ms with 5,000 issued
 | MCP call, one at a time | 7.5 to 8.1 ms | under 100 ms |
 | Web page, 20 at once | 25 to 28 ms | none set |
 | MCP call, 20 at once | 173 to 180 ms | none set |
+
+## M5 measurements
+
+**2026-12-31**, same method, one run, with no console page open. This shows only that the totals are still within the targets.
+
+| Traffic | Added time, 95th percentile | Target |
+|---|---|---|
+| Web page, one at a time | 1.1 ms | under 5 ms |
+| MCP call, one at a time | 7.1 ms | under 100 ms |
+| Web page, 20 at once | 27 ms | none set |
+| MCP call, 20 at once | 172 ms | none set |
+
+Traffic waits while a console page is made. With 500,000 saved events the main screen took 6 to 12 ms. The worst case we built, a tool definition with 330,000 hidden characters, took 1.2 seconds each time the tools page was opened.
 
 ## Still to decide
 

@@ -1,6 +1,6 @@
 # IGRIS AI: API Specification
 
-**Status:** Approved by founder 2026-12-27. The proxy and web guard are built, with decoys and canaries (M2, M3). Automatic revocation and blocking are built (M4). The console and explanations are planned; until then, incidents are decided from the command line (`python -m igris incident --help`).
+**Status:** Approved by founder 2026-12-27. The proxy and web guard are built, with decoys and canaries (M2, M3). Automatic revocation and blocking are built (M4). The console is built and awaits founder review (M5). Explanations are planned (M6). The command line can still do the same decisions (`python -m igris --help`).
 **Date:** 2026-12-27
 
 IGRIS has three interfaces on separate local ports. Port numbers are configurable.
@@ -9,7 +9,7 @@ IGRIS has three interfaces on separate local ports. Port numbers are configurabl
 |---|---|---|
 | Proxy | `http://127.0.0.1:8100` | Agents |
 | Web guard | `http://127.0.0.1:8300` | Visitors to the test web app |
-| Console | `http://127.0.0.1:8200` | Analyst's browser |
+| Console | `http://igris.localhost:8200` | Analyst's browser |
 
 There is no public JSON API in Stage 1. One will be designed when an integration needs it.
 
@@ -77,15 +77,20 @@ Starting guesses, set in `igris/settings.py`: 50 requests per second for each ag
 
 ## Console
 
-All pages except login require an analyst session. Every `POST` requires a valid anti-forgery token.
+All pages except login and the two static files require an analyst session. The console listens on 127.0.0.1 but answers only to the name `igris.localhost`, which browsers send to the same computer. This differs from the approved `127.0.0.1` address and is proposed in ADR-022. `http://127.0.0.1:8200` redirects there.
+
+Every `POST` must carry the console's own `Origin` and a valid anti-forgery token. Login has no session yet, so it relies on `Origin` alone.
+
+A session lasts 8 hours at most. It ends earlier on logout, when the password changes or when IGRIS restarts. Set the password with `python -m igris password`.
 
 ### Pages
 
 | Method and path | Purpose |
 |---|---|
 | `GET /login` | Login form |
-| `GET /` | Open incidents and recent events |
-| `GET /events?after=<id>` | Newer events, used for page refresh |
+| `GET /?show=<filter>` | Open incidents and recent events: `all`, `agents`, `web` or `decoys` |
+| `GET /events?after=<id>` | Newer events and the current summary, used every 3 seconds by the main screen |
+| `GET /incidents` | All incidents |
 | `GET /incidents/<id>` | Timeline, evidence, explanation and decisions |
 | `GET /incidents/<id>/export` | One incident and its events as JSON (optional feature) |
 | `GET /tools` | Tool definitions, changes and approval status |
@@ -100,7 +105,7 @@ All pages except login require an analyst session. Every `POST` requires a valid
 | `POST /logout` | none | Ends the session |
 | `POST /incidents/<id>/approve` | `note` (optional) | Revokes the agent's token, or blocks the web address for 15 minutes |
 | `POST /incidents/<id>/reject` | `note` (required) | Dismisses the incident |
-| `POST /incidents/<id>/explain` | none | Requests another explanation, within limits |
+| `POST /incidents/<id>/explain` | none | Planned for M6: requests another explanation, within limits |
 | `POST /tools/<id>/approve` | `definition_hash` | Approves exactly the definition shown |
 | `POST /tools/<id>/reject` | `definition_hash` | Keeps the tool blocked |
 | `POST /agents` | `id`, `expires_in_hours` | Creates an agent and shows its token once |
@@ -111,12 +116,16 @@ Approve and reject on an incident apply to agent and web incidents. Tool-change 
 
 | Response | Meaning |
 |---|---|
+| 200 | Success for `POST /agents`, whose reply shows the new token once |
 | 303 | Success; the browser is sent to the updated page |
 | 400 | Invalid input |
-| 403 | Missing or invalid anti-forgery token, or wrong Origin |
+| 401 | Wrong password, or no session when asking for events |
+| 403 | Missing or invalid anti-forgery token, wrong Origin, or another host name |
 | 404 | Not found |
 | 409 | Already decided, or the tool definition changed since it was displayed |
-| 429 | Login or explanation limit reached |
+| 413 | Form larger than 16 KB |
+| 429 | More than five login attempts at once, or one every 12 seconds after that |
+| 503 | The event store is unavailable, so nothing was changed |
 
 ## LLM explanation format
 

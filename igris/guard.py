@@ -19,7 +19,7 @@ from igris.events import add_event
 from igris.incidents import canary_used_by_visitor, web_pattern
 from igris.limits import Gone, RateLimiter, Refusals, TooLarge, read_body, respond, respond_and_close
 from igris.patterns import Patterns
-from igris.settings import Settings
+from igris.settings import CONSOLE_HOST, Settings
 
 log = logging.getLogger("igris")
 
@@ -109,7 +109,9 @@ class WebGuard:
             self.patterns.failed(source)
             return await refuse(405, "Method not allowed", "method not allowed")
         path, query = scope["raw_path"], scope["query_string"]
-        if not path.startswith(b"/"):  # such as a full address meant for an open proxy
+        # A full address, meant for an open proxy, or the console's name, for which a browser would send its login.
+        names = [value.lower().partition(b":")[0] for name, value in scope["headers"] if name == b"host"]
+        if not path.startswith(b"/") or CONSOLE_HOST.encode() in names:
             self.patterns.failed(source)
             return await refuse(400, "Bad request", "bad address")
         try:

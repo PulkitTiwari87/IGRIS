@@ -1,6 +1,6 @@
 # IGRIS AI: Testing Strategy
 
-**Status:** Approved by founder 2026-12-27. M1 to M4 tests exist in `tests/`; the rest is planned.
+**Status:** Approved by founder 2026-12-27. M1 to M5 tests exist in `tests/`; the rest is planned.
 **Date:** 2026-12-27
 
 ## Principles
@@ -70,6 +70,9 @@ Built so far, all in `tests/`:
 | T16 | `test_no_call_reaches_the_server_when_events_cannot_be_saved`, `test_the_web_app_stops_when_events_cannot_be_saved` |
 | T18 | `test_visitors_cannot_claim_an_address_or_the_guards_secret`, `test_a_blocked_address_is_refused_until_the_block_ends` |
 | T22 | `test_no_request_can_choose_another_destination` |
+| T5 | `test_a_changed_tool_is_compared_and_decided`, `test_hidden_characters_are_shown` |
+| T11 | `test_captured_text_is_never_html` |
+| T12 | `test_requests_from_other_websites_are_refused`, `test_the_console_answers_only_to_its_own_name` |
 | T24, repeats as counts only | `test_agent_limits`, `test_visitor_limits` |
 
 ## Important failure cases

@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Threat Model
 
-**Status:** Approved by founder 2026-12-27. Controls below are planned, not built.
+**Status:** Approved by founder 2026-12-27. Controls are built up to M5, which awaits founder review; those for the LLM (M6) are planned. Tests that exist are listed in the [testing strategy](TESTING_STRATEGY.md).
 **Date:** 2026-12-27
 **Scope:** The Stage 1 lab MVP in [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md). Later stages need their own review.
 
@@ -64,7 +64,7 @@ The web side adds one more boundary:
 
 ## Threats and controls
 
-| ID | Threat | Planned control | How we test it |
+| ID | Threat | Control | How we test it |
 |---|---|---|---|
 | T1 | An agent bypasses the proxy and calls the server directly | The test server accepts only the proxy's credential | A direct call without it is refused |
 | T2 | An agent claims another identity | Identity comes only from the token; MCP client information is recorded as self-declared | A false client name does not change the recorded identity |

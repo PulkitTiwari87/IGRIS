@@ -1,6 +1,6 @@
 # IGRIS AI: Event Schema
 
-**Status:** Approved by founder 2026-12-27. All events except console logins and explanations are built (M1 to M4).
+**Status:** Approved by founder 2026-12-27. All events except explanations are built (M1 to M5).
 **Date:** 2026-12-27
 **Schema version:** 1
 

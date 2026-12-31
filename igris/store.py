@@ -32,6 +32,10 @@ CREATE INDEX IF NOT EXISTS events_agent ON events (agent_id, id);
 CREATE INDEX IF NOT EXISTS events_source ON events (source, id);
 CREATE INDEX IF NOT EXISTS events_incident ON events (incident_id, id);
 CREATE INDEX IF NOT EXISTS events_call ON events (call_id);
+-- Small ones, so that an incident page never searches the whole table while traffic waits.
+CREATE INDEX IF NOT EXISTS events_canary_used ON events (incident_id) WHERE type = 'canary.used';
+CREATE INDEX IF NOT EXISTS events_tool ON events (tool, id)
+WHERE type IN ('tool.discovered', 'tool.approved', 'tool.rejected', 'tool.changed');
 
 CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT, 'events cannot be changed'); END;
@@ -96,6 +100,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS incidents_tool ON incidents (tool_id) WHERE st
 CREATE INDEX IF NOT EXISTS incidents_any_agent ON incidents (agent_id, id);
 CREATE TRIGGER IF NOT EXISTS incidents_final BEFORE UPDATE OF status ON incidents WHEN OLD.status != 'awaiting_decision'
 BEGIN SELECT RAISE(ABORT, 'a decided incident cannot change'); END;
+
+CREATE TABLE IF NOT EXISTS console_password (id INTEGER PRIMARY KEY CHECK (id = 1), hash TEXT NOT NULL) STRICT;
 """
 
 
