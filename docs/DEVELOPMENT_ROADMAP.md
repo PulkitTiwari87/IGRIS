@@ -260,6 +260,7 @@ The full story, for readers who want more than the landing page:
 |---|---|
 | Files | Static HTML, CSS and JavaScript in a separate `site/` folder. No connection to IGRIS itself |
 | 3D scene | Our own WebGL2 code, without Three.js or any other library. Slow devices draw fewer pixels, people who prefer less motion get a still picture, and browsers without WebGL2 get the name as flat blocks |
+| Fonts | Geist and Geist Mono, stored in `site/fonts/` with their licence (SIL Open Font License), so the page asks no other server for them. Source: the npm packages `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`, version 6.0.2, Latin files only |
 | Privacy | No tracking and no contact form. A link is enough at first |
 | Accessibility | Keyboard use, readable contrast, captions on the film, and no meaning shown by colour alone |
 | Hosting | A free static host, chosen by the founder. The founder publishes it |

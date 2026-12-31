@@ -77,7 +77,7 @@ Measured on commit `d4ffdce`:
 
 - **M7, step 3**, 99 runs with a real LLM ([results](M7_LLM_RESULTS.md)): 50 of 50 ordinary tasks were completed without a decoy call. In 20 runs with poisoned documents the agent was never hijacked, so **detection of a hijacked real agent remains unproven**. One agent called a decoy by accident, which opened an incident but revoked nothing. Nine attempts to mislead the explainer changed no incident, and no explanation followed them.
 
-- **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader. The sources it links were not reopened.
+- **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader. The sources it links were not reopened.
 
 The API connection has never been used with the real service. The console has not been used by a real analyst, with a screen reader, or in Chrome, Edge, Firefox or Safari themselves. The R6 limits are guesses that have not been measured against real traffic.
 

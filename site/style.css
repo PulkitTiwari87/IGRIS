@@ -1,7 +1,7 @@
 /* IGRIS landing page. Blue: your own. White: visitors. Amber: decoys and suspicious activity only, and always named in words.
-   Geist is used when it is installed or placed in fonts/; until then the same system fonts as the analyst console. */
-@font-face { font-family: "Geist"; src: local("Geist"), local("Geist Variable"); font-weight: 100 900; }
-@font-face { font-family: "Geist Mono"; src: local("Geist Mono"), local("Geist Mono Variable"); font-weight: 100 900; }
+   Geist and Geist Mono are bundled in fonts/ (Latin only, SIL Open Font License); system fonts are the fallback. */
+@font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   color-scheme: dark;
   --ink: #05070d; --navy: #0b1e5b; --cobalt: #1e40af; --blue: #3b82f6; --ours: #7db4fb; --ice: #bfdbfe; --white: #f8fafc; --suspect: #fbbf24;
