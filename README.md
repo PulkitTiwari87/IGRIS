@@ -2,7 +2,7 @@
 
 IGRIS is a planned defensive security tool against hostile AI agents. It aims to detect both an organisation's own agents being hijacked and foreign agents attacking from outside, show the evidence, and contain them under explicit policy.
 
-> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Fixed rules open incidents, revoke test tokens and block addresses temporarily after a fake credential is used. An analyst console shows both sides and takes decisions. Explanations are not built yet. See [project status](docs/PROJECT_STATUS.md).
+> **Status: early build.** The MCP proxy and web guard record and control traffic in the lab, and serve decoys with unique fake credentials. Fixed rules open incidents, revoke test tokens and block addresses temporarily after a fake credential is used. An analyst console shows both sides and takes decisions. An LLM can explain an incident when the analyst asks, tried so far only on invented ones. See [project status](docs/PROJECT_STATUS.md).
 
 ## First demonstration
 
@@ -45,6 +45,7 @@ Run all tests with `.venv/Scripts/python -m pytest`.
 | Start here | Purpose |
 |---|---|
 | [Project status](docs/PROJECT_STATUS.md) | What is done, open and next |
+| [M6 trial results](docs/M6_TRIAL_RESULTS.md) | The 15 explanations written by a real LLM |
 | [Product brief](docs/PRODUCT_BRIEF.md) | The product on a few pages, with the stage of every capability |
 | [Project vision](docs/PROJECT_VISION.md) | Why IGRIS exists and where it is going |
 

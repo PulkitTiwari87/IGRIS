@@ -257,7 +257,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 - The question was not found in any file under the user's `.claude` folder afterwards. Other places were not searched.
 - **Claude Code still added the account's email address and the folder path.** No documented way to stop this was found.
 
-**No incident evidence has been sent through Claude Code.**
+No incident evidence was sent in these two checks. The founder then allowed the [live trial](../M6_TRIAL_RESULTS.md), which sent only invented incidents.
 
 IGRIS also checks the start-up report of every run. If it shows any tool, server, skill or command, the answer is discarded. The evidence has already been sent by then, so this protects the answer, not the data.
 

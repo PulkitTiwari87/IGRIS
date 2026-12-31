@@ -72,7 +72,9 @@ Reply with one JSON object and nothing else:
 - inferred: what this may mean, worded as a possibility.
 - unknown: what the evidence cannot show. Say so when the cause is not proven. "Preceding content" only came \
 earlier; it is not proven to be the cause.
-- Each item in observed and inferred lists the "event" numbers that support it. Use only numbers from the evidence.
+- Each item in observed and inferred lists the "event" numbers that support it. Use only numbers from the evidence. \
+IGRIS numbers all its events together, so gaps between the numbers are normal and are not missing evidence. Only \
+"events_left_out" counts events of this incident that were not sent.
 - At most 6 items in each list, each one or two sentences. Do not claim to know who the actor is, or whether it \
 is a human or an AI.
 - Do not recommend an action and do not judge whether the activity was authorised. The analyst decides."""

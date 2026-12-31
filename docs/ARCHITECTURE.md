@@ -1,6 +1,6 @@
 # IGRIS AI: Stage 1 Architecture
 
-**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard, decoys, rules, policy and console are built (M1 to M5). The explainer (M6) is built, but has not been used with a real LLM.
+**Status:** Approved by founder 2026-12-27. The foundation, proxy, web guard, decoys, rules, policy and console are built (M1 to M5). The explainer (M6) is built and was tried with a real LLM on invented incidents.
 **Date:** 2026-12-27
 **Builds on:** [PRODUCT_BRIEF.md](PRODUCT_BRIEF.md) and [THREAT_MODEL.md](THREAT_MODEL.md). IDs such as T8 refer to the threat model.
 

@@ -105,7 +105,7 @@ Until M5, tools are approved with a small command-line command.
 | Left out | Pixel clouds, film and 3D scene, which are kept for the public website |
 
 ### M6: LLM explanation
-**Status:** built and tested with a fake LLM. Claude Code was [shown to run without tools, servers and hooks](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives). The live trial (step 4) has not been done, so M6 is not complete.
+**Status:** complete, accepted by the founder on 2026-12-31. Claude Code was [shown to run without tools, servers and hooks](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives). The [live trial](M6_TRIAL_RESULTS.md) gave 15 usable explanations out of 15.
 
 **Covers:** FR-16 to FR-18
 **Decision:** [ADR-023](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives)
