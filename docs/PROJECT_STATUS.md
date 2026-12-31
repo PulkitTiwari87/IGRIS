@@ -79,6 +79,6 @@ Explanations remain a plan. The console has not been used by a real analyst, wit
 
 ## Next tasks
 
-1. Founder chooses the LLM provider and what data may be sent to it.
+1. Founder reviews ADR-023 and the M6 plan in the roadmap.
 2. Build M6, the explanation, once its plan is approved.
 3. Start customer interviews.

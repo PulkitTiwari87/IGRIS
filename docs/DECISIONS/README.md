@@ -28,6 +28,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-020 | Decoys are placed automatically, and a canary is stopped anywhere | Accepted |
 | ADR-021 | How rules count and group activity | Accepted |
 | ADR-022 | How the console is reached and protected | Accepted |
+| ADR-023 | The LLM provider, and what it receives | Proposed |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -219,6 +220,43 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 **Why:** Browsers share cookies between all ports of one host name. On 127.0.0.1, the console login would also be sent to the web guard and on to the protected web app; a browser check showed another local project's cookie arriving there. Jinja2 was already named in the approved architecture and escapes values by default, which hand-written pages would have to repeat everywhere.
 **Cost:** A browser that does not know `.localhost` names cannot open the console; only the Chromium-based browser in the Claude app has been tried. A restart logs the analyst out. Another program on the same computer can use up the login attempts.
 
+## ADR-023: The LLM provider and what it receives
+**Proposed, 2026-12-31** (for M6)
+**Decision:**
+1. Use Anthropic's Claude API with the model `claude-opus-5-6`, through the official Python package. All code that knows the provider stays in one file.
+2. Until Stage 2, send only synthetic lab data.
+3. Send only the events of one incident, chosen field by field from a fixed list. Remove known secrets again, replace canary values with their IDs, and replace web addresses with labels such as `source-1`.
+4. Never send tokens, keys, passwords, notes written by the analyst, or anything from another incident except how a used canary was given out.
+5. An explanation starts only when the analyst asks.
+6. If the model declines because of its own safety filter, the provider may try another Claude model once. If that fails too, the console says so.
+
+**What this changes in approved documents:**
+
+| Approved now | Would become |
+|---|---|
+| NFR-6 and T14: one explanation for each incident by default | None until the analyst asks, then at most 3 for each incident and 20 a day |
+| Event schema: three explanation events | A fourth, `explanation.requested`, saved before anything is sent |
+| FR-17 and SR-19: cited events must belong to the incident | Cited events must be among those sent: the incident's timeline, which includes nearby events and how a used canary was given out |
+| API: `POST /incidents/<id>/explain` asks for another explanation | It asks for the first one too |
+
+**Comparison, checked 2026-12-31** (prices for one million tokens in and out):
+
+| Option | Example price | Trained on our data? | Kept for | Main concern |
+|---|---|---|---|---|
+| Claude, Opus 5.6 | [$4 / $20](https://platform.claude.com/docs/en/about-claude/pricing) | [No, unless we agree](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) | [30 days; up to 2 years if flagged](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) | [May decline security content](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories) |
+| Claude, Sonnet 5.6 | $2 / $10 | Same | Same policy; not checked for this model | Same |
+| Claude, Haiku 5.5 | $0.10 / $0.50 | Same | Same policy; not checked for this model | Same, and a smaller model |
+| OpenAI, GPT-6.2 Sol | [$2 / $10](https://developers.openai.com/api/docs/pricing.md) | [No, unless we agree](https://developers.openai.com/api/docs/guides/your-data) (search only) | Up to 30 days (search only) | [May withhold security content](https://help.openai.com/en/articles/20001326-additional-safety-checks-for-biological-and-cybersecurity-requests-in-chatgpt-codex-and-the-api) |
+| Google, Gemini 3.8 Flash, paid | [$1.50 / $7.50 from 2027-01-01](https://aistudio.google.com/docs/pricing) | No | [55 days](https://ai.google.dev/gemini-api/docs/usage-policies) (search only) | Longest storage of the three. The price page was only partly read, and the Gemini 4 models were not compared |
+| Google, free tier | Free | **Yes**, and [people may read it](https://ai.google.dev/gemini-api/terms) (search only) | Not checked | Unsuitable for security evidence |
+| A model on our own computer | Free | No | Never leaves | Quality untested; 8 GB of graphics memory limits the model size |
+
+**Why:** Claude Sonnet 5.6 and GPT-6.2 Sol cost the same, and the two companies handle data similarly. Claude documents a safety refusal as a clear, separate result and can retry on another model, which matters because our evidence describes attacks. OpenAI may offer the same; we read only its help page. We chose the stronger Opus model because it costs little at 20 requests a day. No provider's explanations have been compared on our incidents, so the live trial in M6 has to confirm this choice.
+**Alternatives:** The other rows above. For the connection, one direct HTTPS request with `httpx2`, which is already installed, would add no packages. We prefer the official package because it keeps up with changes in the API and separates its error types for us, at the price of four more packages to trust.
+**Bias to know about:** this comparison was written by Claude, which is made by Anthropic. The founder should weigh it accordingly.
+**Cost:** With Opus, roughly $0.05 to $0.10 for each explanation. This is an estimate from the size of the demonstration's incidents, not a measurement. A retry on another model adds to it. The package adds four dependencies: `anthropic`, `docstring-parser`, `jiter` and `sniffio`. The founder needs a paid API account and should set a spending limit there.
+**Risk:** Redaction misses some secrets, so real data must wait for Stage 2 and a new decision. Checked citations prove that events exist, not that the text is right.
+
 ## M2 measurements
 
 **2026-12-27**, the real proxy and guard on the same laptop as M0. The load generator, both lab servers and IGRIS shared one process, which exaggerates the figures under load.
@@ -272,5 +310,5 @@ Traffic waits while a console page is made. With 500,000 saved events the main s
 ## Still to decide
 
 - First user, to be tested with interviews
-- LLM provider, and what data may be sent to it
+- LLM provider, and what data may be sent to it (ADR-023, proposed)
 - Open-source or closed core

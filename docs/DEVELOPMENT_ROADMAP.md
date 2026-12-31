@@ -106,12 +106,31 @@ Until M5, tools are approved with a small command-line command.
 
 ### M6: LLM explanation
 **Covers:** FR-16 to FR-18
-**Before starting:** choose the LLM provider and what data may be sent.
+**Before starting:** the founder approves the provider and what data may be sent ([ADR-023](DECISIONS/README.md#adr-023-the-llm-provider-and-what-it-receives), proposed).
 **Done when:**
 - A valid explanation cites real events, for both kinds of incident.
 - Invalid citations are rejected.
 - Injected instructions, including in web paths and browser names, cannot change an incident's status, confidence or response.
 - Everything else works with the LLM switched off.
+- Agent and web traffic continues while an explanation is being written (proposed addition).
+
+**Proposed plan, awaiting founder approval:**
+
+| Part | Proposal |
+|---|---|
+| Starting an explanation | The analyst presses **Explain** on an incident. Nothing is sent automatically |
+| Limits | 20 requests a day and 3 for each incident, both adjustable. One at a time, with a time limit of 60 seconds. The package's automatic retries are turned off; only the retry after a safety refusal can add a second charge |
+| Waiting | The analyst's page waits for the answer. Agent and web traffic does not |
+| Counting | A new event, `explanation.requested`, is saved before anything is sent. If it cannot be saved, nothing is sent. The limits count these events, so a restart does not reset them |
+| Checking the answer | Exact format, limited lengths, and only event numbers that were sent. Anything else is discarded, with the reason saved |
+| On screen | Below the evidence, marked "Written by AI. May be wrong.", with links to the cited events and a note when newer evidence exists |
+| Switched off | No key means no Explain button and no connection to the provider |
+
+**Proposed build order:**
+1. Choose the evidence to send, and check answers, using a fake LLM on this computer.
+2. Limits, saved events and the provider connection.
+3. The Explain button and the explanation on the incident page.
+4. A live trial with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text.
 
 ### M7: Full demonstration and measurement
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets
