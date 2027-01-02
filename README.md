@@ -58,7 +58,7 @@ The same decisions work from the command line. See `.venv/Scripts/python -m igri
 
 In the lab, every visitor has the address 127.0.0.1, so using a web decoy's credential blocks you as well for 15 minutes. End it on the console's Blocks page, or set `IGRIS_NEVER_BLOCK=127.0.0.1` in `.env`.
 
-Run all tests with `.venv/Scripts/python -m pytest`. Repeat the measurements with `.venv/Scripts/python -m lab.measure attacks`, `web` or `speed`.
+Run all tests with `.venv/Scripts/python -m pytest`. Repeat the measurements with `.venv/Scripts/python -m lab.measure attacks`, `web`, `speed` or `artex`.
 
 ## Documents
 

@@ -19,6 +19,28 @@ Measured on one Windows laptop with `python -m lab.measure speed`, on commit `40
 - One proxied tool call sends **4 requests** to the real MCP server: `server/discover`, `tools/list`, `server/discover`, `tools/call`. A direct call sends 1.
 - A profile of the whole lab process (load generator, lab servers and IGRIS together) spent about 2% of its time in IGRIS's own Python and 2% in SQLite. The rest includes the HTTP and MCP libraries and the event loop, for all of those parts together. It does not show IGRIS's share.
 
+### Separate-process measurement (first part of P1)
+
+`python -m lab.bench` runs IGRIS, each lab server and the load generator as separate processes. Three runs on 2027-01-02, same laptop (20 logical processors), commit `40f01fb` with uncommitted changes.
+
+| Traffic, 20 requests in progress | MCP call | Web page |
+|---|---|---|
+| Requests per second through IGRIS | 134 to 148 | 487 to 869 |
+| Requests per second without IGRIS | 1,135 to 1,211 | 1,194 to 2,530 |
+| Added time, 95th percentile | 157 to 170 ms | 24 to 51 ms |
+| IGRIS processor time for each request | 6.6 to 7.2 ms | 1.0 to 1.8 ms |
+| Processor cores IGRIS kept busy | 0.96 to 0.97 | 0.85 to 0.87 |
+
+- **One processor core is the limit.** IGRIS stays near one of the 20 cores; the load generator stayed well below one.
+- At 100 MCP calls in progress, throughput stayed at 133 to 135 per second and added time rose to 0.8 to 0.9 seconds.
+- MCP runs agree closely. Web runs differ by up to twice, so a web comparison needs more runs.
+- In one profiled run of the IGRIS process (mixed MCP and web load), IGRIS's own Python was about 4% of busy time and SQLite about 5%. Most of the rest was the HTTP and MCP libraries and the event loop.
+- Fewer requests to the MCP server (P2) should lower the 7 ms. This is not yet measured.
+
+For P5, the time is inside the IGRIS process, mostly in libraries that a Rust request path would replace. The other condition, missing the target, cannot be judged until a target is set.
+
+P1 is not finished: the load target is open, and nothing is measured on the deployment system.
+
 ## 2. Phases
 
 Sizes compare phases with each other. They are not time estimates.
@@ -45,6 +67,16 @@ Run the load generator, both lab servers and IGRIS as separate processes, on the
 | a. Use one session for the check and the call | 3 | None expected. A changed tool is still blocked on the very next call |
 | b. Also remember the server's discovery answer | 2 | A restarted or upgraded server must be noticed and discovered again |
 | c. Also remember the tool list for a few seconds | 1 | **Weakens ADR-019:** a changed tool could be called until the cache expires |
+
+**Step a is built (2027-01-02).** All 366 tests pass, including a new one that counts the 3 requests. The old and new proxy were benchmarked alternately, four times each, while the laptop was also doing other work:
+
+| MCP calls, medians of 4 runs | Old | New |
+|---|---|---|
+| IGRIS processor time, 20 in progress | 8.4 ms | 7.3 ms |
+| IGRIS processor time, 100 in progress | 9.8 ms | 7.7 ms |
+| Calls per second, 100 in progress | 99 | 125 |
+
+The new proxy was better in all four pairs at 100 in progress, and in three of four at 20. The runs vary too much to give a reliable size for the gain.
 
 Do a, then b. Do c only if the target still fails and the founder accepts the window. Older MCP servers need a longer handshake than the lab's and are not measured.
 

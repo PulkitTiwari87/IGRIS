@@ -49,8 +49,8 @@ class Settings:
     explanations_per_incident: int = 3
     explain_timeout: float = 60
 
-    # The web app's login, and its answer to a wrong password, which visitors using a canary must get too.
-    login_path: str = "/login"
+    # The web app's logins, and its answer to a wrong password, which visitors using a canary must get too.
+    login_paths: tuple[str, ...] = ("/login",)
     login_failed: tuple[int, str] = (401, "Wrong user name or password")
 
     # Starting guesses, to be adjusted after measurement.
@@ -67,8 +67,8 @@ class Settings:
                 raise ValueError(f"not a web address: {url!r}")
         if urlsplit(self.app_url).path.strip("/") or urlsplit(self.app_url).query:
             raise ValueError("the web app address must not contain a path")
-        if not self.login_path.startswith("/"):
-            raise ValueError("the login path must start with /")
+        if not self.login_paths or not all(path.startswith("/") for path in self.login_paths):
+            raise ValueError("IGRIS_LOGIN_PATH needs one or more paths that start with /")
         if self.explainer not in ("off", "api", "claude-code"):
             raise ValueError("IGRIS_EXPLAINER must be off, api or claude-code")
         if self.explainer == "api" and not self.llm_key:
@@ -87,7 +87,9 @@ class Settings:
             proxy_port=int(get("IGRIS_PROXY_PORT", cls.proxy_port)),
             guard_port=int(get("IGRIS_GUARD_PORT", cls.guard_port)),
             console_port=int(get("IGRIS_CONSOLE_PORT", cls.console_port)),
-            login_path=get("IGRIS_LOGIN_PATH", cls.login_path),
+            login_paths=tuple(
+                path.strip() for path in get("IGRIS_LOGIN_PATH", ",".join(cls.login_paths)).split(",") if path.strip()
+            ),
             explainer=get("IGRIS_EXPLAINER", cls.explainer),
             llm_key=get("IGRIS_LLM_KEY", ""),
             explanations_per_day=int(get("IGRIS_EXPLANATIONS_PER_DAY", cls.explanations_per_day)),

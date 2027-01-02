@@ -67,7 +67,7 @@ These are modules in one codebase, not separate services.
 3. Look for canary values in the whole request.
 4. Save a `web.request` event. **If saving fails, refuse the request.** Form bodies are never saved.
 5. If a canary was found, or a login came from another website, do not forward the request. Only a canary in a login form or authorization header counts as used ([ADR-020](DECISIONS/README.md)); it opens an incident and blocks the address within the limits.
-6. Otherwise, serve the decoy or forward to the test web app.
+6. Otherwise, serve the decoy or forward to the test web app. The visitor's `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-Port` and `X-Real-IP` headers are never passed on, and neither are `X-Original-URL`, `X-Rewrite-URL` or `X-Custom-IP-Authorization` ([ADR-026](DECISIONS/README.md)). Other headers are.
 7. Save a `web.result` event. **If saving fails, withhold the response.**
 
 To limit storage during floods, repeated refusals from one address are saved as a count, at most once per second.
@@ -80,7 +80,7 @@ To limit storage during floods, repeated refusals from one address are saved as 
 - One canary table serves both channels. A web canary used in a tool call, or the reverse, appears in one incident.
 - If a different agent uses it, both agents appear in the incident. Only the agent that used it is automatically revoked.
 - The database stores a canary ID in events, not the value itself. The live value is kept in a separate table for matching.
-- Matching is on the exact value. Encoded or split values are missed.
+- Matching is on the exact value. The web guard first undoes percent and JSON escapes, and reads Basic authorization. Values encoded in other ways, or split, are missed.
 
 ## Rules
 
@@ -90,7 +90,7 @@ To limit storage during floods, repeated refusals from one address are saved as 
 | R2 | A canary value appears in a monitored call | High confidence. Revoke the test token automatically |
 | R3 | An approved tool's definition changes | Block the tool until reviewed |
 | R4 | Within 10 minutes, one address visits a decoy config file or API route, visits any two decoy pages, or asks for three different sensitive addresses that do not exist | Medium confidence. Recommend a temporary block. A visit to decoy admin pages alone is only recorded, because staff look for those too |
-| R5 | A canary value appears in a web login form or authorization header | High confidence. Block that address for 15 minutes automatically, within the cap |
+| R5 | A canary value appears in a login sent to a named login address or to a decoy admin page, or in an authorization header | High confidence. Block that address for 15 minutes automatically, within the cap |
 | R6 | One address exceeds a limit for request bursts, step-by-step record lookups or repeated failures | Medium confidence. Recommend a temporary block |
 
 R4 to R6 limits are settings and starting guesses, to be adjusted after measurement. R6 follows behaviours listed in the [FBI advisory on ARTEX](https://www.ic3.gov/csa/2026/261113.pdf).

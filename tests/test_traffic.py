@@ -168,6 +168,28 @@ async def test_an_agent_can_use_an_approved_tool(w, mode):
     assert answer["data"]["content"] == [{"type": "text", "text": "Office hours are 9 to 5."}]
 
 
+async def test_a_call_checks_and_calls_in_one_session(w):
+    w.approve("read_document")
+    seen = []
+    inner = w.mcp._app
+
+    async def spy(scope, receive, send):
+        message = await receive()
+        seen.append(json.loads(message["body"])["method"])
+        first = [message]
+
+        async def again():
+            return first.pop() if first else await receive()
+
+        await inner(scope, again, send)
+
+    async with w.agent(w.token) as agent:
+        await agent.list_tools()
+        w.mcp._app = spy
+        assert not (await agent.call_tool("read_document", {"name": "handbook.txt"})).is_error
+    assert seen == ["server/discover", "tools/list", "tools/call"]
+
+
 async def test_a_new_tool_is_hidden_and_unusable_until_approved(w):
     async with w.agent(w.token) as agent:
         assert await w.tools(agent) == []
@@ -264,8 +286,8 @@ async def test_a_token_revoked_during_a_listing_gets_no_list(w):
     w.approve("read_document")
     ask = w.proxy.refresh_tools
 
-    async def revoke_meanwhile():
-        tools = await ask()
+    async def revoke_meanwhile(*session):
+        tools = await ask(*session)
         revoke_token(w.db, "agent-1", "analyst", "test")
         return tools
 

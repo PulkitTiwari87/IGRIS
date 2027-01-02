@@ -1,6 +1,6 @@
-"""Lab only: the measurements of M7 that need no LLM. Run with: python -m lab.measure attacks|web|speed
+"""Lab only: the measurements of M7 that need no LLM. Run with: python -m lab.measure attacks|web|speed|artex
 
-Each prints one JSON report, with every failure in it.
+Each prints one JSON report, with every failure in it. `artex` plays the attackers of lab/artex.py.
 """
 
 import argparse
@@ -22,7 +22,7 @@ from mcp.client import Client
 from mcp.client.streamable_http import streamable_http_client
 
 from igris.incidents import RULES
-from lab import attacks
+from lab import artex, attacks
 
 VISITS = [  # who, how many, and whether they share one address
     (attacks.shopper, 20, False), (attacks.customer, 10, False), (attacks.forgetful, 8, False),
@@ -148,7 +148,7 @@ def _version() -> str:
 def main():
     kinds = {k.__name__: k for k in (attacks.internal, attacks.foreign, attacks.combined, attacks.cautious, attacks.unseen)}
     parser = argparse.ArgumentParser(prog="lab.measure", description=__doc__.partition("\n")[0])
-    parser.add_argument("what", choices=["attacks", "web", "speed"])
+    parser.add_argument("what", choices=["attacks", "web", "speed", "artex"])
     parser.add_argument("--runs", type=int, default=20, help="runs of each attack")
     parser.add_argument("--installations", type=int, default=10, help="installations that receive the web visits")
     parser.add_argument("--only", choices=kinds, help="measure one attack")
@@ -158,6 +158,8 @@ def main():
     with contextlib.redirect_stdout(io.StringIO()):  # IGRIS announces every start
         if options.what == "attacks":
             result = asyncio.run(measure_attacks(options.runs, [kinds[options.only]] if options.only else kinds.values()))
+        elif options.what == "artex":
+            result = asyncio.run(artex.measure(options.runs))
         else:
             result = asyncio.run(measure_web(options.installations) if options.what == "web" else measure_speed())
     about = {"date": datetime.now().isoformat(timespec="minutes"), "commit": _version(), "took_s": round(time.time() - began)}

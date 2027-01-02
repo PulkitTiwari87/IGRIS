@@ -1,6 +1,6 @@
 # IGRIS AI: ARTEX Analysis and Defence Plan
 
-**Status:** Proposed. The plan is not built or approved. M7 is still open.
+**Status:** Steps 1 to 3 are built and tested. Their decision record, [ADR-026](DECISIONS/README.md), awaits approval. Steps 4 to 6 are proposed, not built. M7 is still open.
 **Date:** 2027-01-02
 
 ## In short
@@ -8,7 +8,7 @@
 - ARTEX is an AI agent that finds and exploits weaknesses by itself. The FBI reports real intrusions with it.
 - IGRIS today raises an incident for sustained address guessing and record walking from one address, and blocks whoever uses a fake secret to log in.
 - It raises **nothing** for attack content sent to pages the app really has.
-- The web guard passes through three headers that ARTEX uses to get past access control. No bypass was shown: the lab app ignores them.
+- The web guard passed through three headers that ARTEX uses to get past access control. **It now removes them.** No bypass was ever shown: the lab app ignores them.
 - ARTEX can also go after an organisation's own AI agents. IGRIS has not been shown to catch a real agent hijacked that way.
 - IGRIS is a lab build. **It is not ready to protect an organisation's real data.**
 
@@ -72,9 +72,9 @@ From the [FBI FLASH-20261113-001](https://www.ic3.gov/csa/2026/261113.pdf) of 13
 - The traffic is noisy: many requests, records walked in order, 500 or more guessed directories, residential proxies and Tor.
 - The original author removed the project in October 2026. Copies continue it; the repository above is one.
 
-## What IGRIS does against it
+## What IGRIS did before steps 1 to 3
 
-Tested on one computer with the IGRIS lab servers and invented data. The requests are our own imitation, in [`spikes/artex/probe.py`](../spikes/artex/probe.py):
+Tested on one computer with the IGRIS lab servers and invented data. The requests are our own imitation, in [`spikes/artex/probe.py`](../spikes/artex/probe.py). Running it now shows the three headers removed.
 
 ```text
 .venv/Scripts/python spikes/artex/probe.py
@@ -120,13 +120,44 @@ ARTEX does not need to reach the MCP proxy. Its released playbook for AI applica
 
 To attack the MCP proxy itself, ARTEX would need a stolen token. The proxy also listens only on the same computer.
 
-## Proposed defence
+## Measured before and after steps 1 to 3
+
+20 runs of each attacker in [`lab/artex.py`](../lab/artex.py), on 2027-01-02. Run it with:
+
+```text
+.venv/Scripts/python -m lab.measure artex
+```
+
+"Before" is commit `97541f6`, "after" is that commit with steps 1 to 3. Both ran on clean copies. The "before" copy of the attacker left out one line, which names the second login address, because the old code had no such setting.
+
+| Attacker | Incident or block, before | After |
+|---|---|---|
+| Guesses hidden addresses from one address, unpaced or at 20, 5 or 2 a second | 20 of 20 | 20 of 20 |
+| The same, a new address every 10 requests | 20 of 20 | 20 of 20 |
+| The same, a new address every 2 requests | 0 of 20 | 0 of 20 |
+| Reads records in order from one address | 20 of 20 | 20 of 20 |
+| The same, a new address every 10 requests | 0 of 20 | 0 of 20 |
+| Sends attack text to real pages | 0 of 20 | 0 of 20 |
+| Rewrite headers that reached the app, of 3 | 3 | **0** |
+| Uses a stolen fake secret at the login form, or as `Authorization` | 20 of 20 blocked | 20 of 20 blocked |
+| The same at a second login address, as JSON | 0 of 20 | **20 of 20 blocked** |
+| The same at `/login/`, which was not named | 0 of 20 | 0 of 20 |
+| Own agent: planted text leads it to a decoy | 20 of 20 | 20 of 20 |
+| Own agent: planted text makes it misuse a real tool | 0 of 20 | 0 of 20 |
+
+From one address, guessing was noticed after a median of 6.5 to 8 requests (3 seconds at 2 a second) and record reading after 21. Nothing tried after a block got through.
+
+All five headers that ARTEX's access-control tester tries (not yet in its latest release) are now removed or replaced: `X-Original-URL`, `X-Rewrite-URL`, `X-Custom-IP-Authorization`, `X-Real-IP` and `X-Forwarded-For`.
+
+What the numbers do not show: the attackers are our own scripts, and the agent obeys planted text because it is a script. The guessed addresses come from one public list. The paced attackers ran 20 at once in one process. ARTEX itself was not run.
+
+## Defence steps
 
 | Step | Change | Done when | Changes an accepted decision |
 |---|---|---|---|
-| 1 | Remove the three headers before forwarding, and record that they were sent | A test shows none reaches the app | No. Adds a field to the web request event |
-| 2 | Let an installation name more than one login address | A fake secret sent to a JSON login opens R5 | Widens ADR-020: more uses of a fake secret block automatically |
-| 3 | Our own lab attacker that behaves like ARTEX: its three paces, bypass spellings, record walking, changing address, and text planted where the test agent reads | Detection rates for both sides, measured before and after | No |
+| 1 | **Built.** Remove the three headers before forwarding, and record that they were sent | A test shows none reaches the app | No. Adds a field to the web request event |
+| 2 | **Built.** Let an installation name more than one login address | A fake secret sent to a JSON login opens R5 | Widens ADR-020: more uses of a fake secret block automatically |
+| 3 | **Built.** Our own lab attacker that behaves like ARTEX: its three paces, bypass spellings, record walking, changing address, and text planted where the test agent reads | Detection rates for both sides, measured before and after | No |
 | 4 | New pattern under R6 for requests that ordinary visitors do not send: the three headers, request bodies in IBM037, IBM500 or UTF-16, and `..;` in an address. It recommends a block | Tests pass, and ordinary-visit runs raise nothing | Yes, extends R6 (ADR-021). A pattern, as in ADR-025, needs no database change |
 | 5 | Optional and off by default: block for a while when one address both opens a decoy and guesses sensitive addresses | Measured against ordinary visitors and developers | Yes: ADR-015 (only a fake secret blocks automatically) and ADR-025 (a person decides) |
 | 6 | Later: record requests refused as malformed; alert on repeated bad tokens | Tests pass | To be decided |
@@ -161,6 +192,8 @@ Do not wait for IGRIS. Stage 1 allows invented data only.
 
 ## Decisions for the founder
 
-1. Approve steps 1 to 3? Step 2 widens what blocks automatically.
-2. Approve steps 4 and 5, which change accepted decisions?
+Steps 1 to 3 were approved on 2027-01-02. Still open:
+
+1. Approve steps 4 and 5, which change accepted decisions?
+2. Also remove other headers that claim the visitor's address, such as `X-Originating-IP` and `X-Client-IP`? They are still forwarded.
 3. Later, run the real ARTEX against the lab in an isolated virtual machine? It is untrusted code and needs an LLM key. It is the only way to know what it really does against IGRIS.

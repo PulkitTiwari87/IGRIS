@@ -55,11 +55,11 @@ Events are the only source of evidence in IGRIS. Timelines, explanations and aud
 
 | Type | Actor | `data` |
 |---|---|---|
-| `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `from_another_site`, `truncated` |
+| `web.request` | visitor | `method`, `path`, `query`, `user_agent`, `decoy`, `from_another_site`, `rewrite_headers`, `truncated` |
 | `web.result` | system | `status`, `duration_ms`, `size`; `failed` is true when the web app gave no usable reply |
 | `web.refused` | system | `reason`: blocked, canary found, cross-site login, too large, rate limited, bad address or method not allowed; `count`; `canary_ids` when canaries were found |
 
-`user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy. `from_another_site` is true when the browser says that another website caused the request.
+`user_agent` is self-declared. `is_decoy` is true for decoy paths, and `decoy` names the decoy. `from_another_site` is true when the browser says that another website caused the request. `rewrite_headers` lists the names of headers the visitor sent to ask for another page or to be trusted as local. Their values are not saved, and they are not forwarded.
 
 ### Deception
 

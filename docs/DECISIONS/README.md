@@ -30,6 +30,7 @@ Entries are short, so they share one file. A decision that needs a longer discus
 | ADR-022 | How the console is reached and protected | Accepted |
 | ADR-023 | The LLM provider, and what it receives | Accepted |
 | ADR-024 | Claude Code as the test agent | Accepted |
+| ADR-026 | Rewrite headers are never forwarded, and there can be several login addresses | Proposed (points 1 and 2 approved) |
 
 ## ADR-001: IGRIS is defensive only
 **Accepted, 2026-12-27** (master prompt)
@@ -178,7 +179,7 @@ The laptop's own speed changed about threefold during the runs, so these are rou
 
 ## ADR-019: Check the real server's tools before every call
 **Accepted, 2026-12-27** (made in M2)
-**Decision:** For each call, IGRIS first asks the real MCP server for all its tool definitions and compares them with the approved ones. Only then does it forward the call. Each of the two steps starts a fresh MCP session.
+**Decision:** For each call, IGRIS first asks the real MCP server for all its tool definitions and compares them with the approved ones. Only then does it forward the call. Each call gets a fresh MCP session, used for both steps. *(Changed with the founder's approval on 2027-01-02: before, each step started its own session, 4 requests instead of 3. The time limit now covers both steps together.)*
 **Alternative:** Check only when an agent lists tools, or keep one shared connection.
 **Why:** A changed tool is blocked on the very next call. Agents share no connection state, and restarting the real server does no harm.
 **Cost:** Two exchanges with the real server per call, so more time (measured below), and very long tool lists would be slow. A server can still change what a tool *does* without changing its definition.
@@ -329,6 +330,17 @@ IGRIS also checks the start-up report of every run. If it shows any tool, server
 **Cost:** More recommendations to look at. A developer or a security scanner of the organisation itself can now cause one with a single request. Another website could still make an innocent visitor's browser ask for two decoys or three sensitive addresses, which leads to a recommendation, never a block. Up to three guesses for each address are remembered for 10 minutes.
 **Risk:** The words are visible in the public code, so an attacker can avoid them. A site that lost pages with such names may see false alarms from old links.
 **Result:** on our own list, 193 of 200 cautious visitors were detected, against 41 before. On the public list it was 138 of 200, against 0 before. In 1,000 ordinary visits nobody but the crawler caused an incident, as before. A web page takes 1.2 to 1.3 ms extra, the same as before the change. Details are in the [project status](../PROJECT_STATUS.md).
+
+## ADR-026: Rewrite headers are never forwarded, and there can be several login addresses
+**Proposed, 2027-01-02.** Points 1 and 2 are steps 1 and 2 of the [ARTEX defence plan](../ARTEX_DEFENCE_PLAN.md), which the founder approved; point 2 widens ADR-020. Point 3 came from the review, and it and the costs and risks below **await approval**. All of it is built.
+**Decision:**
+1. The web guard never forwards `X-Original-URL`, `X-Rewrite-URL` or `X-Custom-IP-Authorization`. The `web.request` event names the ones that were sent. No rule counts them.
+2. An installation may name several login addresses in `IGRIS_LOGIN_PATH`. A canary presented at any of them counts as use, so it blocks automatically. The rule about logins from another website applies to all of them.
+3. A canary written with JSON escapes, such as `\u005f` for `_`, is recognised like a percent-encoded one. A login address is matched after undoing its percent escapes.
+**Alternatives:** Forward the headers and only record them; count a canary in any request body as use; accept other spellings of a login address, such as one with a slash added.
+**Why:** Some servers behind a proxy serve the page named in these headers, which gets past access control that checks the address. Loose matching, or counting any body, would let a canary planted in content block an innocent visitor.
+**Cost:** An app that really needs one of these headers from a visitor stops working. IGRIS gives the same wrong-password answer at every login address, which may differ from the app's own. A front end on another address that calls a named login is refused. `/login/` counts only if it is named.
+**Risk:** Other headers that claim the visitor's address, such as `X-Originating-IP` and `X-Client-IP`, are still forwarded. A canary encoded another way, for example in UTF-16 or IBM037, is still not recognised and reaches the web app.
 
 ## M2 measurements
 

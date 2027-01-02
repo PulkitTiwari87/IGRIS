@@ -2,6 +2,7 @@
 
 import base64
 import logging
+import re
 import sqlite3
 import time
 import uuid
@@ -30,8 +31,10 @@ HOP_BY_HOP = {
     b"connection", b"keep-alive", b"proxy-authenticate", b"proxy-authorization", b"proxy-connection", b"te",
     b"trailer", b"transfer-encoding", b"upgrade",
 }
-# Set by the guard itself, or claims about the visitor that nobody may trust.
-NOT_FORWARDED = HOP_BY_HOP | {
+# Ask a server behind a proxy for another page, or to trust the visitor as if local. Attack tools send them.
+REWRITE_HEADERS = {b"x-original-url", b"x-rewrite-url", b"x-custom-ip-authorization"}
+# Never forwarded: set by the guard itself, or claims about the visitor that nobody may trust.
+NOT_FORWARDED = HOP_BY_HOP | REWRITE_HEADERS | {
     b"host", b"content-length", b"expect", b"forwarded", b"x-forwarded-for", b"x-forwarded-host",
     b"x-forwarded-proto", b"x-forwarded-port", b"x-real-ip", SECRET_HEADER,
 }
@@ -40,6 +43,15 @@ ABOUT_ONE_PAGE = {
     b"content-type", b"content-length", b"content-encoding", b"content-language", b"set-cookie", b"etag",
     b"last-modified", b"vary",
 }
+
+
+# A JSON text may write any character as an escape, such as \u005f for _. Every character of a canary is ASCII.
+_JSON_ESCAPE = re.compile(rb"\\u00([0-7][0-9a-fA-F])")
+
+
+def _decoded(raw: bytes) -> bytes:
+    """With percent and JSON escapes undone, so that a canary written with them is still found."""
+    return _JSON_ESCAPE.sub(lambda escape: bytes([int(escape[1], 16)]), unquote_to_bytes(raw))
 
 
 class NoFreePath(Exception):
@@ -54,6 +66,8 @@ class WebGuard:
         self.limiter = RateLimiter(settings.requests_per_second, settings.burst)
         self.patterns = Patterns(settings.pattern_limits)
         self._app = httpx2.URL(settings.app_url)
+        # Written the way a visitor's path is compared, so that "/log%20in" and "/log in" mean the same.
+        self._logins = {unquote_to_bytes(path).decode("latin-1") for path in settings.login_paths}
         # The app sees the guard's own address, so that its redirects lead back here. Never the visitor's Host.
         self._host = f"127.0.0.1:{settings.guard_port}".encode()
         # A bare transport: no cookies kept between visitors, no redirects followed, no added headers.
@@ -130,14 +144,15 @@ class WebGuard:
 
         plain_path = unquote_to_bytes(path).decode("latin-1")
         decoy = (self.decoys or {}).get(plain_path)
-        is_login = scope["method"] == "POST" and (plain_path == self._settings.login_path or decoy == ADMIN)
+        is_login = scope["method"] == "POST" and (plain_path in self._logins or decoy == ADMIN)
         used, found = self._canaries(scope, path, query, body, is_login)
         about |= {"call_id": f"w-{uuid.uuid4().hex}", "is_decoy": decoy is not None}
         agents = [value for name, value in scope["headers"] if name == b"user-agent"]
+        rewrites = sorted(REWRITE_HEADERS & {name.lower().replace(b"_", b"-") for name, _ in scope["headers"]})
 
         def shown(raw):
             # An encoded canary would not be recognised and hidden when the event is saved.
-            return (unquote_to_bytes(raw) if found else raw).decode("latin-1")
+            return (_decoded(raw) if found else raw).decode("latin-1")
 
         another_site = self._from_another_site(scope)
         self.patterns.visited(source, path, query, decoy, another_site=another_site)
@@ -153,6 +168,8 @@ class WebGuard:
                     **({"decoy": decoy} if decoy else {}),
                     # Anyone can send these headers, so they are evidence for a person and never switch a rule off.
                     **({"from_another_site": True} if another_site else {}),
+                    # The names only. They are not forwarded, and no rule counts them.
+                    **({"rewrite_headers": [name.decode() for name in rewrites]} if rewrites else {}),
                 },
             )
             self._check_patterns(source, request)
@@ -206,7 +223,7 @@ class WebGuard:
         (logins if is_login else others).append(body)  # searched once only: it can be large
 
         def find(parts):
-            parts = parts + [unquote_to_bytes(part) for part in parts if b"%" in part]
+            parts = parts + [_decoded(part) for part in parts if b"%" in part or b"\\u" in part]
             return find_canaries(self._db, b"\n".join(parts).decode("latin-1"))
 
         used = find(logins)

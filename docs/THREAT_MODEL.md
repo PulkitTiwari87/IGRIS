@@ -90,6 +90,7 @@ The web side adds one more boundary:
 | T22 | The guard is used to reach other systems | One fixed destination that requests cannot change | Hostile paths and Host headers never reach another address |
 | T23 | An attacker recognises the decoys | Vary paths and content per installation. The possible choices are visible in the public code ([ADR-020](DECISIONS/README.md)) | Two installations differ. Real recognition is not measured |
 | T24 | A web flood fills storage or slows the app | Size and rate limits; repeated refusals saved as counts | A flood stays within the storage limit |
+| T25 | A visitor sends a header that asks for another page, or claims to be local, to get past the app's access control | The guard removes `X-Original-URL`, `X-Rewrite-URL`, `X-Custom-IP-Authorization` and forwarded-address headers | None of them reaches the app |
 
 ## Response policy
 

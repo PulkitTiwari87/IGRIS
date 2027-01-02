@@ -21,6 +21,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Milestone M4: rules, incidents, revocation, temporary blocks and command-line decisions
 - Milestone M5: analyst console
 - Milestone M6: explanations by an LLM
+- ARTEX analysis, and steps 1 to 3 of the [defence plan](ARTEX_DEFENCE_PLAN.md)
 
 ## Approved by the founder
 
@@ -32,6 +33,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - M0 results and ADR-018
 - M1 and its choices
 - M2 and ADR-019
+- One MCP session for the tool check and the call, 3 requests instead of 4 (2027-01-02, changes ADR-019). All 366 tests passed; see the [speed plan](INTEGRATION_AND_SPEED_PLAN.md)
 - M3 and ADR-020
 - M4 and ADR-021
 - M5 console design and the use of Jinja2
@@ -42,6 +44,7 @@ Read this first when joining the project. Update it at the end of every mileston
 - Customer interview guide and its decision rules
 - Plan for catching cautious visitors, which changes rule R4 (ADR-025)
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
+- ARTEX defence steps 1 to 3
 
 ## Tested
 
@@ -100,6 +103,7 @@ The speed runs of both versions took turns. Three earlier runs on a busy compute
 
 - **M7, step 6:** one [results document](M7_RESULTS.md). The measurements were repeated on a fresh copy of commit `40f01fb`, and all 365 automated tests passed there. Step 5, the README test with a new person, is skipped for now, so M7 stays open.
 
+- **ARTEX defences** ([ADR-026](DECISIONS/README.md)): the web guard removes three headers that ask for another page or claim the visitor is local, and an installation can name several login addresses. 381 automated tests pass on a copy of commit `97541f6` holding only this change. Breaking the new protections in 14 ways, one at a time, was caught every time. An independent review found that a canary written with JSON escapes was forwarded to the web app, and faults in the new lab attacker; these are fixed, the attacker was run again before and after, and the fixes were not reviewed a second time. One speed run met both targets (95th percentile, one at a time: web page 2.1 ms, MCP call 39 ms); the computer was busy, so do not compare it with earlier figures. Detection before and after is in the [plan](ARTEX_DEFENCE_PLAN.md#measured-before-and-after-steps-1-to-3).
 - **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader.
 
 - **Research page**, first version, `site/research.html` (not published), linked from the landing page: nine chapters covering published findings, our decisions, how IGRIS works, the M7 results, similar products, open questions and 16 sources. The sources were reopened on 2026-12-31; several papers were read only in part, which the page says. Checked in Chrome only, at desktop, tablet and phone sizes, by keyboard, with motion reduced, without JavaScript and opened as a file. Not tried on a real phone, in other browsers or with a screen reader.
@@ -110,7 +114,11 @@ The API connection has never been used with the real service. The console has no
 
 | Issue | Effect | Next action |
 |---|---|---|
-| The web guard passes `X-Original-URL`, `X-Rewrite-URL` and `X-Custom-IP-Authorization` to the web app | An app that honours them could have its access control bypassed (not shown: the lab app ignores them) | Fix proposed, not made ([plan](ARTEX_DEFENCE_PLAN.md), step 1) |
+| Attack text sent to pages the app really has raises nothing | IGRIS is not a web firewall | Founder decides on [plan](ARTEX_DEFENCE_PLAN.md) step 4, which covers only a few signs |
+| An attacker who changes address every 2 guesses, or every 10 records read, raises nothing | 0 of 20 runs noticed | Accepted for the lab (ADR-025) |
+| A hijacked agent that misuses its real, approved tools raises no incident | The calls are recorded, nobody is told | Founder decides before a pilot |
+| The web guard still passes other headers that claim the visitor's address, such as `X-Originating-IP` and `X-Client-IP` | An app that trusts them could be fooled | Proposed: remove them too |
+| A canary written in UTF-16 or IBM037 reaches the web app | The fake secret is used without being noticed | Proposed: accept, since other encodings are not undone (ADR-026) |
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
@@ -138,7 +146,7 @@ The API connection has never been used with the real service. The console has no
 1. Who is the first user?
 2. Is the core open source? Needed before any public release.
 3. The [website plan](DEVELOPMENT_ROADMAP.md#after-m7-public-website-and-trailer): approve it, then choose the web address and contact method before publishing.
-4. The [ARTEX defence plan](ARTEX_DEFENCE_PLAN.md) (proposed, nothing built): approve steps 1 to 3, and decide on the rule changes in steps 4 and 5.
+4. The [ARTEX defence plan](ARTEX_DEFENCE_PLAN.md): steps 1 to 3 are built. Approve [ADR-026](DECISIONS/README.md) as written, then decide on the rule changes in steps 4 and 5.
 
 ## Next tasks
 

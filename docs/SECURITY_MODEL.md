@@ -84,6 +84,7 @@ Revocation is reversible because the analyst can issue a new token. The old toke
 | SR-37 | Form bodies, cookies and authorization headers are checked in memory and never saved | T13 |
 | SR-38 | Decoy paths and content differ between installations | T23 |
 | SR-39 | Requests have size and rate limits, and repeated refusals are saved as counts | T14, T24 |
+| SR-40 | The guard never forwards headers that ask for another page or claim the visitor is local: `X-Original-URL`, `X-Rewrite-URL`, `X-Custom-IP-Authorization` | T25 |
 
 ### LLM
 

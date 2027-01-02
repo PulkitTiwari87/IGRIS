@@ -67,9 +67,9 @@ Accepts ordinary HTTP requests and forwards them to one configured test web app.
 
 Responses never mention decoys, canaries or incidents. The guard does not need a login of its own, because visitors are anonymous.
 
-The web app receives the visitor's address in `X-Forwarded-For`, set only by the guard, and the guard's credential in `X-IGRIS-Guard`. Anything a visitor sends in those headers is removed.
+The web app receives the visitor's address in `X-Forwarded-For`, set only by the guard, and the guard's credential in `X-IGRIS-Guard`. Anything a visitor sends in those headers is removed, and so are `X-Original-URL`, `X-Rewrite-URL` and `X-Custom-IP-Authorization`.
 
-The guard answers failed canary logins itself, so `login_path` and `login_failed` in `igris/settings.py` must match the web app. The defaults match the lab app.
+The guard answers failed canary logins itself, so `login_paths` and `login_failed` in `igris/settings.py` must match the web app. `IGRIS_LOGIN_PATH` takes one address, or several separated by commas. The defaults match the lab app.
 
 ### Limits
 

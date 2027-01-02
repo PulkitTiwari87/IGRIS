@@ -39,7 +39,9 @@ FIELDS = {
     "tool.call": ("arguments", *_CAPTURED),
     "tool.result": ("status", "content", "structured", *_CAPTURED),
     "tool.refused": ("reason", "count"),
-    "web.request": ("method", "path", "query", "user_agent", "decoy", "from_another_site", *_CAPTURED),
+    "web.request": (
+        "method", "path", "query", "user_agent", "decoy", "from_another_site", "rewrite_headers", *_CAPTURED,
+    ),
     "web.result": ("status", "failed"),
     "web.refused": ("reason", "count", "canary_ids"),
     "canary.issued": ("canary_id",),

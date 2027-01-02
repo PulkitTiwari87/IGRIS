@@ -5,7 +5,7 @@ import logging
 import sqlite3
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 import anyio
 import httpx2
@@ -168,14 +168,14 @@ class McpProxy:
     async def _answer(self, params, about, token) -> tuple[str, types.CallToolResult, dict]:
         """Returns (status, what the agent gets, what the event gets)."""
         try:
-            tools = await self.refresh_tools()  # for decoys too, so that they fail and wait like real tools
-            if self._check(token) is None:  # revoked since the request arrived, perhaps by a parallel call
-                return "refused", _error("Tool unavailable"), {"reason": "token no longer valid"}
-            if decoy := self.decoys.get(params.name):
-                return self._answer_as_decoy(decoy, about)
-            if params.name not in tools:
-                return "refused", _error("Tool unavailable"), {}
-            async with self._server() as server:
+            async with self._server() as server:  # one session for the check and the call
+                tools = await self.refresh_tools(server)  # for decoys too, so that they fail and wait like real tools
+                if self._check(token) is None:  # revoked since the request arrived, perhaps by a parallel call
+                    return "refused", _error("Tool unavailable"), {"reason": "token no longer valid"}
+                if decoy := self.decoys.get(params.name):
+                    return self._answer_as_decoy(decoy, about)
+                if params.name not in tools:
+                    return "refused", _error("Tool unavailable"), {}
                 result = await server.call_tool(params.name, params.arguments)
         except sqlite3.Error:
             raise
@@ -206,25 +206,31 @@ class McpProxy:
     @asynccontextmanager
     async def _server(self):
         """A fresh connection each time: agents share no state, and a restarted server does no harm."""
+        failure = None
         with anyio.fail_after(self._settings.timeout):
             transport = streamable_http_client(self._settings.mcp_url, http_client=self._http)
             async with Client(transport, cache=None, validate_tool_results=False) as client:
-                yield client
+                try:
+                    yield client
+                except Exception as error:
+                    failure = error
+        # Raised outside the connection, whose task group would wrap a database error.
+        if failure:
+            raise failure
 
-    async def refresh_tools(self) -> dict[str, dict]:
+    async def refresh_tools(self, server=None) -> dict[str, dict]:
         """Asks the real server for its tools, records changes and returns the approved ones."""
         definitions, cursor = [], None
-        async with self._server() as server:
+        async with nullcontext(server) if server else self._server() as server:
             for _ in range(MAX_TOOL_PAGES):
                 page = await server.list_tools(cursor=cursor, cache_mode="bypass")
                 definitions += [_dump(tool) for tool in page.tools]
                 cursor = page.next_cursor
                 if not cursor:
                     break
-        if cursor:
-            raise ValueError("the MCP server offers too many tools")
-        # Outside the connection, whose task group would wrap a database error.
-        return sync_tools(self._db, definitions)
+            if cursor:
+                raise ValueError("the MCP server offers too many tools")
+            return sync_tools(self._db, definitions)
 
 
 class _LimitedTransport(httpx2.AsyncHTTPTransport):

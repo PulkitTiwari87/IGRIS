@@ -120,6 +120,8 @@ def sentence(event) -> Markup:
         text += Markup(" ({} times)").format(count)
     if data.get("from_another_site"):
         text += " (sent by another website)"
+    if data.get("rewrite_headers"):
+        text += " (with headers that ask for another page or more trust)"
     return text
 
 

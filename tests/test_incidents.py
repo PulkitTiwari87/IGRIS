@@ -115,10 +115,10 @@ async def test_a_call_already_under_way_is_stopped_after_a_revocation(w):
         value = await canary_from_tool(w, agent)
         ask, waiting, go = w.proxy.refresh_tools, asyncio.Event(), asyncio.Event()
 
-        async def slowly():
+        async def slowly(*session):
             waiting.set()
             await go.wait()
-            return await ask()
+            return await ask(*session)
 
         w.proxy.refresh_tools = slowly
         calls = [
