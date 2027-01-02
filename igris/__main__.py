@@ -82,7 +82,7 @@ async def serve(settings: Settings):
         server(Console(db, settings), settings.console_port, lifespan="off"),
     ]
     if not db.execute("SELECT 1 FROM console_password").fetchone():
-        log.warning("nobody can log in to the console until you set a password: python -m igris password")
+        log.warning("nobody can log in to the console until you set a password: .venv/Scripts/python -m igris password")
 
     def stop(*_):
         for s in servers:

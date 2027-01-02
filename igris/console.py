@@ -229,7 +229,7 @@ class Console:
             return self._page(None, "login", 429, error="Too many attempts. Wait a minute, then try again.")
         stored = _password_hash(self._db)
         if stored is None:
-            return self._page(None, "login", 401, error="No password is set yet. Run: python -m igris password")
+            return self._page(None, "login", 401, error="No password is set yet. Run: .venv/Scripts/python -m igris password")
         async with self._hashing:  # in a thread, so that traffic continues
             correct = await asyncio.to_thread(_matches, form.get("password", ""), stored)
         if not correct:

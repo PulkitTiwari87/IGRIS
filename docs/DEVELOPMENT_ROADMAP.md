@@ -136,7 +136,7 @@ Until M5, tools are approved with a small command-line command.
 4. A live trial through Claude Code with the five incidents of the demonstration, three times each. Report the refusals, discarded answers, time and cost, and have the founder read the text. The API connection is tested against a fake server, and with a few real calls before release.
 
 ### M7: Full demonstration and measurement
-**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and measured. Step 2 is done: the test agent is isolated and did five ordinary tasks. Step 3 is done: see the [results with a real LLM](M7_LLM_RESULTS.md). Steps 4 to 6 are open.
+**Status:** plan approved by the founder on 2026-12-31. Step 1 is built and measured. Step 2 is done: the test agent is isolated and did five ordinary tasks. Step 3 is done: see the [results with a real LLM](M7_LLM_RESULTS.md). Steps 4 and 6 are done: see the [M7 results](M7_RESULTS.md), accepted by the founder on 2027-01-01. Step 5 is skipped for now, so M7 stays open.
 
 **Covers:** FR-27, FR-28, FR-44 and the acceptance targets
 **Done when:**
@@ -190,8 +190,8 @@ How they are counted, fixed before the first run:
 2. *With the founder's yes:* one harmless run to prove the test agent's isolation, then 5 ordinary runs. Report how much of the plan's allowance they used.
 3. *With the founder's yes:* the other ordinary runs, the attack runs and the explainer runs, about 94 in total. Changed to 99 with the founder's approval on 2026-12-31. The first five were repeated, because they used the runner before it was committed. The runner for all of them is built and was tested without an LLM.
 4. The founder reads a sample of explanations and marks unsupported claims, missing key events and overconfident wording. The same model wrote and checked them in M6, so a person has to do this. *Done: the founder accepted all nine on 2026-12-31.*
-5. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes.
-6. One results document. It names the commit, so the founder commits before the measured runs.
+5. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes. *Prepared, then skipped for now by the founder on 2027-01-01: see the [test sheet](M7_README_TEST.md).*
+6. One results document. It names the commit, so the founder commits before the measured runs. *Done: [M7 results](M7_RESULTS.md).*
 
 If a task or setting changes after the first 5 runs, those runs are repeated.
 
@@ -300,7 +300,7 @@ Containers are added only if they make the demo easier to reproduce. A pilot nee
 
 ## In parallel: customer discovery
 
-Talk to about five people who run AI agents or are responsible for their security. Ask:
+Talk to about five people who run AI agents or are responsible for their security. The [interview guide](CUSTOMER_INTERVIEWS.md) turns these questions into a conversation. We want to learn:
 
 1. What have your agents done that worried you?
 2. How would you find out today?

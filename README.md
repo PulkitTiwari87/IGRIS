@@ -6,15 +6,17 @@ IGRIS is a planned defensive security tool against hostile AI agents. It aims to
 
 ## Try it
 
-You need Windows 11 and Python 3.12. In PowerShell, from the project folder:
+You need Windows 11, [Python 3.12](https://www.python.org/downloads/windows/) and [Git](https://git-scm.com/downloads/win). `python --version` in PowerShell should show 3.12. Then run these commands one after another. Installing takes a few minutes.
 
 ```powershell
+git clone https://github.com/PulkitTiwari87/IGRIS.git
+cd IGRIS
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 .venv/Scripts/python -m lab.demo
 ```
 
-The last command starts IGRIS and its small test lab, plays three attacks, and prints a web address and a password. Open the address to see what IGRIS recorded and to take any open decision. Press Ctrl+C in PowerShell to stop; everything is then deleted.
+The last command starts IGRIS and its small test lab, plays three attacks, and prints a web address and a password. Open the address in your browser to see what IGRIS recorded and to take any open decision. The console calls a fake credential a "canary". Press Ctrl+C in PowerShell to stop; everything is then deleted.
 
 It uses invented data and addresses on your own computer only. It needs no account, key or settings file.
 
@@ -50,9 +52,9 @@ Put two random secrets in `.env`, as the file explains. Then start each of these
 - **MCP proxy:** agents connect to `http://127.0.0.1:8100/mcp` with a token created in the console.
 - **Tools:** they stay hidden until approved in the console.
 - **Decoys:** three decoy tools are always listed among the approved ones, and `serve` prints the decoy pages it placed, normally six. Any request carrying a fake credential from a decoy is stopped.
-- **Console:** set a password once with `python -m igris password`, then open `http://igris.localhost:8200`. Review incidents, approve tools, create agents and undo blocks there.
+- **Console:** set a password once with `.venv/Scripts/python -m igris password`, then open `http://igris.localhost:8200`. Review incidents, approve tools, create agents and undo blocks there.
 
-The same decisions work from the command line. See `python -m igris --help`.
+The same decisions work from the command line. See `.venv/Scripts/python -m igris --help`.
 
 In the lab, every visitor has the address 127.0.0.1, so using a web decoy's credential blocks you as well for 15 minutes. End it on the console's Blocks page, or set `IGRIS_NEVER_BLOCK=127.0.0.1` in `.env`.
 
@@ -63,6 +65,7 @@ Run all tests with `.venv/Scripts/python -m pytest`. Repeat the measurements wit
 | Start here | Purpose |
 |---|---|
 | [Project status](docs/PROJECT_STATUS.md) | What is done, open and next |
+| [M7 results](docs/M7_RESULTS.md) | What was measured, and what is not shown |
 | [M6 trial results](docs/M6_TRIAL_RESULTS.md) | The 15 explanations written by a real LLM |
 | [Product brief](docs/PRODUCT_BRIEF.md) | The product on a few pages, with the stage of every capability |
 | [Project vision](docs/PROJECT_VISION.md) | Why IGRIS exists and where it is going |
@@ -71,6 +74,7 @@ Run all tests with `.venv/Scripts/python -m pytest`. Repeat the measurements wit
 |---|---|
 | [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Users and numbered MVP requirements |
 | [Implementation plan](docs/DEVELOPMENT_ROADMAP.md) | One plan for both sides: milestones, deployment plan and customer discovery |
+| [Customer interviews](docs/CUSTOMER_INTERVIEWS.md) | Questions for possible users, and how we decide afterwards |
 | [Decision log](docs/DECISIONS/README.md) | What was decided and why |
 | [Research and references](docs/RESEARCH_AND_REFERENCES.md) | Evidence, competitors and unverified claims |
 

@@ -1,7 +1,7 @@
 # IGRIS AI: Project Status
 
-**Last updated:** 2026-12-31
-**Phase:** E, incremental build (M7 step 4 done)
+**Last updated:** 2027-01-02
+**Phase:** E, incremental build (M7 steps 1 to 4 and 6 done, step 5 open)
 **Code:** Foundation, MCP proxy, web guard, decoys, rules, incidents, console and explanations in `igris/`; test servers in `lab/`; throwaway M0 proof in `spikes/`
 
 Read this first when joining the project. Update it at the end of every milestone.
@@ -38,6 +38,8 @@ Read this first when joining the project. Update it at the end of every mileston
 - M5 and ADR-022
 - M6 and ADR-023
 - M7 plan and ADR-024
+- M7 results, with the README test (step 5) left open
+- Customer interview guide and its decision rules
 - Plan for catching cautious visitors, which changes rule R4 (ADR-025)
 - Stage 1 architecture, requirements, technical specifications and roadmap (ADR-006 to ADR-012, ADR-014 to ADR-016)
 
@@ -96,6 +98,8 @@ The speed runs of both versions took turns. Three earlier runs on a busy compute
 
 **What this does not show:** the public list was not read while the rules were written, but it is well known, so it is not fully independent. Both lists hold addresses that attack tools try, and the visitor is our own script, which makes 3 to 15 requests within moments. We also wrote the ordinary visitors, who now include people who mistype, follow old links or look for the staff page. 65 of them met a decoy page without an incident. Real visitors may behave differently. An incident here is only a recommendation to block; a person decides.
 
+- **M7, step 6:** one [results document](M7_RESULTS.md). The measurements were repeated on a fresh copy of commit `40f01fb`, and all 365 automated tests passed there. Step 5, the README test with a new person, is skipped for now, so M7 stays open.
+
 - **Landing page**, first version, in `site/` (not published): one static page with a 3D opening scene and no library, tracking or outside request. The Geist fonts are stored with it. Checked in Chrome only, at desktop, tablet and phone sizes, with motion reduced, without WebGL2 and without JavaScript. Not tried on a real phone, in other browsers or with a screen reader.
 
 - **Research page**, first version, `site/research.html` (not published), linked from the landing page: nine chapters covering published findings, our decisions, how IGRIS works, the M7 results, similar products, open questions and 16 sources. The sources were reopened on 2026-12-31; several papers were read only in part, which the page says. Checked in Chrome only, at desktop, tablet and phone sizes, by keyboard, with motion reduced, without JavaScript and opened as a file. Not tried on a real phone, in other browsers or with a screen reader.
@@ -106,6 +110,7 @@ The API connection has never been used with the real service. The console has no
 
 | Issue | Effect | Next action |
 |---|---|---|
+| The web guard passes `X-Original-URL`, `X-Rewrite-URL` and `X-Custom-IP-Authorization` to the web app | An app that honours them could have its access control bypassed (not shown: the lab app ignores them) | Fix proposed, not made ([plan](ARTEX_DEFENCE_PLAN.md), step 1) |
 | The research PDF is missing text | Some threats or recommendations may be missing | Founder re-exports it |
 | One process slows down under heavy simultaneous traffic | Fine for the lab, limits a pilot | [Measured in M2](DECISIONS/README.md#m2-measurements); revisit before a pilot |
 | Installed packages have not been checked for known vulnerabilities | SR-25 is only partly met | Founder approves a checking tool |
@@ -133,10 +138,11 @@ The API connection has never been used with the real service. The console has no
 1. Who is the first user?
 2. Is the core open source? Needed before any public release.
 3. The [website plan](DEVELOPMENT_ROADMAP.md#after-m7-public-website-and-trailer): approve it, then choose the web address and contact method before publishing.
+4. The [ARTEX defence plan](ARTEX_DEFENCE_PLAN.md) (proposed, nothing built): approve steps 1 to 3, and decide on the rule changes in steps 4 and 5.
 
 ## Next tasks
 
-1. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes (M7 step 5). Then one results document (step 6).
+1. Someone who has not seen IGRIS follows the README, timed, with a target of 15 minutes (M7 step 5). Skipped for now by the founder; the [test sheet](M7_README_TEST.md) is ready. M7 cannot be accepted as complete without it.
 2. A few real API calls before release, with the founder's own key.
-3. Start customer interviews.
+3. Founder holds five customer interviews with the [guide](CUSTOMER_INTERVIEWS.md).
 4. Founder reviews both website pages: open `site/index.html` in a browser and follow "Research". Then the trailer.
